@@ -101,6 +101,8 @@ public class CarAgent : Agent
     public float waitRayLength = 2.5f;
     [Tooltip("이 속도(m/s) 미만이면 멈춘 것으로 봄. 멈춰 있고 진행 경로에 동물이 걸리면 시간 패널티 없음")]
     public float waitMaxSpeed = 0.15f;
+    [Tooltip("동물과 닿았을 때 차가 접촉 지점 쪽으로 이 속도(m/s) 이상 움직이고 있었으면 차 잘못(벌점+종료). 미만이면 동물이 와서 박은 것 → 벌점 없음")]
+    public float animalFaultMaxApproach = 0.15f;
 
     [Header("디버그")]
     [Tooltip("화면 좌상단에 상태 표시 (첫 번째 에이전트만)")]
@@ -123,6 +125,7 @@ public class CarAgent : Agent
     bool waiting;           // 동물 때문에 멈춰 기다리는 중 (시간 패널티 면제)
     int waitSteps;
     float travelDir = 1f;   // +1 전진 / -1 후진 (마지막으로 움직인 방향)
+    int animalBumps;        // 이번 에피소드에 동물이 와서 박은 횟수 (차 잘못 아님)
 
     static CarAgent hudOwner;
     string lastEndReason = "-";
@@ -167,6 +170,7 @@ public class CarAgent : Agent
         firstEpisode = false;
         endRecorded = false;
         waitSteps = 0;
+        animalBumps = 0;
         waiting = false;
         travelDir = reverseOnly ? -1f : 1f;
 
@@ -285,11 +289,7 @@ public class CarAgent : Agent
         var animal = collision.collider.GetComponentInParent<Animal>();
         if (animal != null)
         {
-            // 멈춰 있는 차에 동물이 와서 닿은 건 차 잘못이 아님
-            if (Mathf.Abs(move.CurrentSpeed) < waitMaxSpeed) return;
-            AddReward(animalHitPenalty);
-            RecordEnd(EndType.AnimalHit, $"동물과 충돌({animal.name})");
-            EndEpisode();
+            if (!HandleAnimalContact(collision, animal)) animalBumps++;
             return;
         }
         if (Move.IsGroundContact(collision)) return;
@@ -315,6 +315,7 @@ public class CarAgent : Agent
         {
             stats.Add("Parking/AnimalHitRate", type == EndType.AnimalHit ? 1f : 0f);
             stats.Add("Parking/WaitSeconds", waitSteps * Time.fixedDeltaTime);   // 에피소드당 기다린 시간
+            stats.Add("Parking/AnimalBumps", animalBumps);                       // 동물이 와서 박은 횟수
         }
         stats.Add("Parking/Difficulty", difficulty);
 
@@ -454,6 +455,48 @@ public class CarAgent : Agent
             }
             an.ResetAnimal(pos, spd, transform);
         }
+    }
+
+    /// <summary>동물이 먼저 와서 닿은 뒤 붙은 채로 차가 그쪽으로 밀고 가면 그때부터 차 잘못</summary>
+    void OnCollisionStay(Collision collision)
+    {
+        if (endRecorded) return;
+        var animal = collision.collider.GetComponentInParent<Animal>();
+        if (animal != null) HandleAnimalContact(collision, animal);
+    }
+
+    /// <summary>
+    /// 누가 박았는지 구분: 차가 접촉 지점 쪽으로 움직이고 있었으면 차 잘못(벌점+종료, true 반환),
+    /// 아니면(멈춰 있거나, 동물이 옆/반대편에서 와서 닿음) 동물 잘못 → 벌점/종료 없음 (false)
+    /// </summary>
+    bool HandleAnimalContact(Collision collision, Animal animal)
+    {
+        float approach = CarApproachSpeed(collision);
+        if (approach < animalFaultMaxApproach) return false;
+        AddReward(animalHitPenalty);
+        RecordEnd(EndType.AnimalHit, $"동물과 충돌({animal.name}, 접근속도 {approach:F2} m/s)");
+        EndEpisode();
+        return true;
+    }
+
+    /// <summary>
+    /// 차가 접촉 지점 쪽으로 움직이던 속도 (m/s). 차 속도 벡터를 차 중심→접촉점 방향에 투영.
+    /// 앞/뒤 범퍼로 박으면 ≈ |속도|, 옆구리에 동물이 와서 닿으면 ≈ 0, 멈춰 있으면 0.
+    /// (Move 가 매 스텝 속도를 직접 지정하므로 동물에게 밀린 속도는 포함되지 않음)
+    /// </summary>
+    float CarApproachSpeed(Collision collision)
+    {
+        int n = collision.contactCount;
+        if (n == 0) return Mathf.Abs(move.CurrentSpeed);
+        Vector3 p = Vector3.zero;
+        for (int i = 0; i < n; i++) p += collision.GetContact(i).point;
+        p /= n;
+        Vector3 toContact = p - transform.TransformPoint(carCenter);
+        toContact.y = 0f;
+        if (toContact.sqrMagnitude < 1e-6f) return Mathf.Abs(move.CurrentSpeed);
+        Vector3 carVel = transform.forward * move.CurrentSpeed;
+        carVel.y = 0f;
+        return Vector3.Dot(carVel, toContact.normalized);
     }
 
     /// <summary>
