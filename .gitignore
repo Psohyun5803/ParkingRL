@@ -43,12 +43,17 @@ __pycache__/
 *.pyc
 
 # ---- Training results ----
-# keep only final model + config of each run (checkpoints / tensorboard events are large)
+# keep final model + config + TensorBoard events (for report graphs); drop checkpoints (.pt / ckpt)
 results/*
 !results/*/
 results/*/*
 !results/*/CarParking.onnx
 !results/*/configuration.yaml
+!results/*/run_logs/
+!results/*/CarParking/
+results/*/CarParking/*
+!results/*/CarParking/events.out.tfevents.*
+results_sb3/**/ckpt_*.zip
 *.log
 
 # OS

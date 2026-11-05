@@ -17,6 +17,9 @@ Stable-Baselines3 로 주차 에이전트 학습 / 실행. (연속 행동 알고
 실행 후 Unity 에디터에서 ▶ Play 를 누르면 연결된다. (mlagents-learn 과 동시에 쓰지 말 것)
 """
 import argparse
+import ast
+import datetime
+import json
 import os
 import sys
 
@@ -105,6 +108,23 @@ def train(args):
 
     kwargs = dict(spec["kwargs"])
     kwargs["policy_kwargs"] = dict(kwargs["policy_kwargs"])  # SB3 가 내부에서 수정하므로 복사
+    for kv in args.set:   # --set key=value 로 하이퍼파라미터 실험
+        k, v = kv.split("=", 1)
+        try:
+            v = ast.literal_eval(v)
+        except (ValueError, SyntaxError):
+            pass
+        kwargs[k] = v
+
+    # 보고서용: 이 run 의 설정(하이퍼파라미터, 시드, 스텝 수 등)을 기록
+    with open(os.path.join(out_dir, "config.json"), "w", encoding="utf-8") as f:
+        json.dump(dict(algo=args.algo, run_id=args.run_id, seed=args.seed, steps=args.steps,
+                       noise=args.noise if spec["noise"] else None,
+                       curriculum=None if args.no_curriculum else dict(threshold=args.curriculum_threshold),
+                       fixed_difficulty=args.difficulty, hyperparameters=kwargs,
+                       started=datetime.datetime.now().isoformat(timespec="seconds")),
+                  f, indent=2, ensure_ascii=False, default=str)
+
     if spec["noise"]:
         kwargs["action_noise"] = NormalActionNoise(mean=np.zeros(2), sigma=args.noise * np.ones(2))
 
@@ -178,6 +198,8 @@ def main():
     p.add_argument("--noise", type=float, default=0.3, help="DDPG/TD3 탐색 노이즈 표준편차")
     p.add_argument("--summary-freq", type=int, default=20_000)
     p.add_argument("--checkpoint-freq", type=int, default=500_000)
+    p.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE",
+                   help="하이퍼파라미터 덮어쓰기 (예: --set learning_rate=1e-4 batch_size=512)")
     p.add_argument("--play", default=None, help="학습된 모델 zip 경로 -> 실행 모드")
     args = p.parse_args()
 

@@ -1,0 +1,12 @@
+# 실험 목록. run_id 가 <layout>_<algo>_<variant>_s<seed> 형식이면 여기 안 적어도 자동 인식됨 (적으면 이 값이 우선).
+# include=0 은 집계에서 제외 (예비 실험). seed=-1 은 시드 미지정(랜덤, 재현 불가).
+run_id,framework,layout,algo,group,seed,init_from,include,notes
+parking_01,mlagents,perpendicular,ppo,prelim,-1,,0,예비 실험 (환경/보상 조정 중)
+parking_02,mlagents,perpendicular,ppo,prelim,-1,,0,예비 실험
+parking_03,mlagents,perpendicular,ppo,prelim,-1,,0,예비 실험
+parking_04,mlagents,perpendicular,ppo,prelim,-1,,0,예비 실험
+parking_05,mlagents,perpendicular,ppo,prelim,-1,,0,예비 실험
+parking_06,mlagents,perpendicular,ppo,perp_ppo_base,-1,,1,직각주차 PPO 10M + 커리큘럼 (Models/CarParking_ppo06.onnx)
+parallel_01,mlagents,parallel,ppo,par_ppo_base,-1,,1,평행주차 PPO + 커리큘럼. 637k 에서 Unity 끊김 후 --resume
+reverse_animals_01,mlagents,reverse_animals,ppo,revani_ppo_base,-1,,1,후진주차+동물 PPO 10M + 커리큘럼
+reverse_animals_02,mlagents,reverse_animals,ppo,revani_ppo_finetune,-1,reverse_animals_01,1,01 에서 이어서 difficulty=1 고정 10M (Models/CarParking_ppo_animal.onnx)
