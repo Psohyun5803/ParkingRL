@@ -40,9 +40,10 @@ METRICS = {
     "collision":   ["Parking/CollisionRate"],
     "timeout":     ["Parking/TimeoutRate"],
     "animal_hit":  ["Parking/AnimalHitRate"],
+    "wait_sec":    ["Parking/WaitSeconds"],
     "difficulty":  ["Parking/Difficulty", "Parking/CurriculumDifficulty"],
 }
-FINAL_METRICS = ["success", "collision", "timeout", "animal_hit", "reward", "ep_length"]
+FINAL_METRICS = ["success", "collision", "timeout", "animal_hit", "wait_sec", "reward", "ep_length"]
 PLOT_METRICS = ["success", "reward", "collision", "difficulty"]
 LABELS = {"success": "Success rate", "reward": "Episode reward", "collision": "Collision rate",
           "timeout": "Timeout rate", "animal_hit": "Animal-hit rate",

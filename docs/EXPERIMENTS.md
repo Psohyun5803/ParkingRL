@@ -46,12 +46,12 @@
 ### 2.4 보상 (Reward)
 | 항목 | 값 |
 |---|---|
-| 시간 패널티 | 매 스텝 −1 / MaxStep |
+| 시간 패널티 | 매 스텝 −1 / MaxStep. 단, 동물 버전에서 **차가 멈춰 있고 진행 방향 BoxCast(차 폭, 범퍼에서 2.5 m)에 가장 먼저 걸린 것이 동물이면 면제** (기다리기) |
 | Potential shaping | Φ = −0.2·거리 + 0.5·w·정렬도, w = clamp(1 − 거리/3m), 매 스텝 Φ(t) − Φ(t−1) |
 | 선 밟기 | 칸 안에서 선을 밟고 있으면 초당 −0.1 |
 | 주차 성공 | +2 × (1 − 0.5·각도오차/허용각) 후 종료 |
 | 충돌 (벽/차) / 추락 | −1 후 종료 |
-| 동물 충돌 | −2 후 종료 |
+| 동물 충돌 | −2 후 종료 (차가 멈춰 있는데 동물이 와서 닿은 경우는 제외) |
 
 ### 2.5 성공 조건 / 커리큘럼
 환경 파라미터 `difficulty` 0 → 1 로 쉬운 조건에서 실제 조건으로 선형 보간.
@@ -63,7 +63,7 @@
 | 각도 오차 | < 30° | < 5° |
 | 선 여유 | 0.3 m 넘어도 허용 | 선에 닿으면 안 됨 |
 | 정지 속도 | < 0.8 m/s | < 0.3 m/s |
-| 동물 (동물 버전) | 1마리, 정지 | 3마리, 0.4~1.0 m/s |
+| 동물 (동물 버전) | 1마리, 0.3~0.6 m/s | 3마리, 0.4~1.0 m/s |
 
 커리큘럼 단계: L0(0) → L1(0.25) → L2(0.5) → L3(0.75) → L4(1.0).
 평균 보상이 1.5를 넘으면 다음 단계 (최소 200 에피소드). `config/car_parking.yaml`
@@ -76,6 +76,7 @@
 | Collision rate | 벽/차 충돌 또는 추락으로 끝난 비율 | `Parking/CollisionRate` |
 | Timeout rate | Max step 안에 못 끝낸 비율 | `Parking/TimeoutRate` |
 | Animal-hit rate | 동물과 충돌한 비율 (동물 버전만) | `Parking/AnimalHitRate` |
+| Wait seconds | 에피소드당 동물 때문에 멈춰 기다린 시간 (동물 버전만) | `Parking/WaitSeconds` |
 | Episode reward | 에피소드 누적 보상 평균 | `Environment/Cumulative Reward` (SB3: `rollout/ep_rew_mean`) |
 | Episode length | 에피소드 길이 (짧을수록 빨리 주차) | `Environment/Episode Length` |
 | Steps to full difficulty | 커리큘럼이 difficulty 1.0 에 도달한 스텝 (학습 속도) | `Parking/Difficulty` |

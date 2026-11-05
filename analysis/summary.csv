@@ -1,0 +1,5 @@
+﻿run_id,framework,layout,algo,group,seed,total_steps,wall_hours,steps_to_full_difficulty,final_success,final_collision,final_timeout,final_animal_hit,final_reward,final_ep_length,best_success
+parallel_01,mlagents,parallel,ppo,par_ppo_base,-1,9500000,3.17,3640000,0.8668,0.1264,0.0068,,3.5426,97.2212,0.9109
+parking_06,mlagents,perpendicular,ppo,perp_ppo_base,-1,10000000,3.57,1960000,0.9792,0.0087,0.0122,,4.1637,55.7951,0.9948
+reverse_animals_01,mlagents,reverse_animals,ppo,revani_ppo_base,-1,10000000,3.63,5120000,0.6003,0.1258,0.2102,0.0637,2.1031,301.5292,0.7616
+reverse_animals_02,mlagents,reverse_animals,ppo,revani_ppo_finetune,-1,10000000,3.62,20000,0.9115,0.0367,0.0077,0.0441,3.6959,104.1382,0.9592

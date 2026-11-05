@@ -1,0 +1,5 @@
+﻿group,layout,algo,n_seeds,seeds,success_mean,success_std,success_ci95,collision_mean,collision_std,collision_ci95,timeout_mean,timeout_std,timeout_ci95,animal_hit_mean,animal_hit_std,animal_hit_ci95,reward_mean,reward_std,reward_ci95,ep_length_mean,ep_length_std,ep_length_ci95,steps_to_full_difficulty_mean,steps_to_full_difficulty_std,steps_to_full_difficulty_ci95,wall_hours_mean,wall_hours_std,wall_hours_ci95
+par_ppo_base,parallel,ppo,1,-1,0.8668,nan,nan,0.1264,nan,nan,0.0068,nan,nan,nan,nan,nan,3.5426,nan,nan,97.2212,nan,nan,3640000.0,nan,nan,3.17,nan,nan
+perp_ppo_base,perpendicular,ppo,1,-1,0.9792,nan,nan,0.0087,nan,nan,0.0122,nan,nan,nan,nan,nan,4.1637,nan,nan,55.7951,nan,nan,1960000.0,nan,nan,3.57,nan,nan
+revani_ppo_base,reverse_animals,ppo,1,-1,0.6003,nan,nan,0.1258,nan,nan,0.2102,nan,nan,0.0637,nan,nan,2.1031,nan,nan,301.5292,nan,nan,5120000.0,nan,nan,3.63,nan,nan
+revani_ppo_finetune,reverse_animals,ppo,1,-1,0.9115,nan,nan,0.0367,nan,nan,0.0077,nan,nan,0.0441,nan,nan,3.6959,nan,nan,104.1382,nan,nan,20000.0,nan,nan,3.62,nan,nan

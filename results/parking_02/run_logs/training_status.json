@@ -1,0 +1,29 @@
+{
+    "CarParking": {
+        "checkpoints": [
+            {
+                "steps": 259988,
+                "file_path": "results\\parking_02\\CarParking\\CarParking-259988.onnx",
+                "reward": 0.20734430360607803,
+                "creation_time": 1793697723.3785596,
+                "auxillary_file_paths": [
+                    "results\\parking_02\\CarParking\\CarParking-259988.pt"
+                ]
+            }
+        ],
+        "final_checkpoint": {
+            "steps": 259988,
+            "file_path": "results\\parking_02\\CarParking.onnx",
+            "reward": 0.20734430360607803,
+            "creation_time": 1793697723.3785596,
+            "auxillary_file_paths": [
+                "results\\parking_02\\CarParking\\CarParking-259988.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.1.0",
+        "torch_version": "2.2.2+cpu"
+    }
+}

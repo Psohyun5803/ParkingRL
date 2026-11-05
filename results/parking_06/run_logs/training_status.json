@@ -1,0 +1,68 @@
+{
+    "difficulty": {
+        "lesson_num": 4
+    },
+    "CarParking": {
+        "checkpoints": [
+            {
+                "steps": 8499906,
+                "file_path": "results\\parking_06\\CarParking\\CarParking-8499906.onnx",
+                "reward": null,
+                "creation_time": 1793710193.5974166,
+                "auxillary_file_paths": [
+                    "results\\parking_06\\CarParking\\CarParking-8499906.pt"
+                ]
+            },
+            {
+                "steps": 8999992,
+                "file_path": "results\\parking_06\\CarParking\\CarParking-8999992.onnx",
+                "reward": 4.07838042393452,
+                "creation_time": 1793710853.3271124,
+                "auxillary_file_paths": [
+                    "results\\parking_06\\CarParking\\CarParking-8999992.pt"
+                ]
+            },
+            {
+                "steps": 9499964,
+                "file_path": "results\\parking_06\\CarParking\\CarParking-9499964.onnx",
+                "reward": 4.241651735335337,
+                "creation_time": 1793711512.1940875,
+                "auxillary_file_paths": [
+                    "results\\parking_06\\CarParking\\CarParking-9499964.pt"
+                ]
+            },
+            {
+                "steps": 9999975,
+                "file_path": "results\\parking_06\\CarParking\\CarParking-9999975.onnx",
+                "reward": 4.036011763108083,
+                "creation_time": 1793712177.7806237,
+                "auxillary_file_paths": [
+                    "results\\parking_06\\CarParking\\CarParking-9999975.pt"
+                ]
+            },
+            {
+                "steps": 10000016,
+                "file_path": "results\\parking_06\\CarParking\\CarParking-10000016.onnx",
+                "reward": 4.054853790998459,
+                "creation_time": 1793712177.8411975,
+                "auxillary_file_paths": [
+                    "results\\parking_06\\CarParking\\CarParking-10000016.pt"
+                ]
+            }
+        ],
+        "final_checkpoint": {
+            "steps": 10000016,
+            "file_path": "results\\parking_06\\CarParking.onnx",
+            "reward": 4.054853790998459,
+            "creation_time": 1793712177.8411975,
+            "auxillary_file_paths": [
+                "results\\parking_06\\CarParking\\CarParking-10000016.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.1.0",
+        "torch_version": "2.2.2+cpu"
+    }
+}

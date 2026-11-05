@@ -50,7 +50,7 @@ env_settings:
   base_port: 5005
   num_envs: 1
   num_areas: 1
-  timeout_wait: 60
+  timeout_wait: 600
   seed: -1
   max_lifetime_restarts: 10
   restarts_rate_limit_n: 1
@@ -70,7 +70,7 @@ environment_parameters:
     - value:
         sampler_type: constant
         sampler_parameters:
-          seed: 3017
+          seed: 570
           value: 0.0
       name: L0_SlotFront
       completion_criteria:
@@ -83,7 +83,7 @@ environment_parameters:
     - value:
         sampler_type: constant
         sampler_parameters:
-          seed: 3018
+          seed: 571
           value: 0.25
       name: L1
       completion_criteria:
@@ -96,7 +96,7 @@ environment_parameters:
     - value:
         sampler_type: constant
         sampler_parameters:
-          seed: 3019
+          seed: 572
           value: 0.5
       name: L2
       completion_criteria:
@@ -109,7 +109,7 @@ environment_parameters:
     - value:
         sampler_type: constant
         sampler_parameters:
-          seed: 3020
+          seed: 573
           value: 0.75
       name: L3
       completion_criteria:
@@ -122,7 +122,7 @@ environment_parameters:
     - value:
         sampler_type: constant
         sampler_parameters:
-          seed: 3021
+          seed: 574
           value: 1.0
       name: L4_Full
       completion_criteria: null
@@ -130,7 +130,7 @@ checkpoint_settings:
   run_id: parallel_01
   initialize_from: null
   load_model: false
-  resume: false
+  resume: true
   force: false
   train_model: false
   inference: false

@@ -1,0 +1,68 @@
+{
+    "difficulty": {
+        "lesson_num": 0
+    },
+    "CarParking": {
+        "checkpoints": [
+            {
+                "steps": 8499982,
+                "file_path": "results\\reverse_animals_02\\CarParking\\CarParking-8499982.onnx",
+                "reward": 3.7933079312185205,
+                "creation_time": 1793801919.9149177,
+                "auxillary_file_paths": [
+                    "results\\reverse_animals_02\\CarParking\\CarParking-8499982.pt"
+                ]
+            },
+            {
+                "steps": 8999928,
+                "file_path": "results\\reverse_animals_02\\CarParking\\CarParking-8999928.onnx",
+                "reward": 3.787062572021233,
+                "creation_time": 1793802582.4300256,
+                "auxillary_file_paths": [
+                    "results\\reverse_animals_02\\CarParking\\CarParking-8999928.pt"
+                ]
+            },
+            {
+                "steps": 9499953,
+                "file_path": "results\\reverse_animals_02\\CarParking\\CarParking-9499953.onnx",
+                "reward": 3.601286872053298,
+                "creation_time": 1793803240.186643,
+                "auxillary_file_paths": [
+                    "results\\reverse_animals_02\\CarParking\\CarParking-9499953.pt"
+                ]
+            },
+            {
+                "steps": 9999884,
+                "file_path": "results\\reverse_animals_02\\CarParking\\CarParking-9999884.onnx",
+                "reward": 3.7815191970458106,
+                "creation_time": 1793803898.4814103,
+                "auxillary_file_paths": [
+                    "results\\reverse_animals_02\\CarParking\\CarParking-9999884.pt"
+                ]
+            },
+            {
+                "steps": 10000012,
+                "file_path": "results\\reverse_animals_02\\CarParking\\CarParking-10000012.onnx",
+                "reward": 3.7815191970458106,
+                "creation_time": 1793803898.5484433,
+                "auxillary_file_paths": [
+                    "results\\reverse_animals_02\\CarParking\\CarParking-10000012.pt"
+                ]
+            }
+        ],
+        "final_checkpoint": {
+            "steps": 10000012,
+            "file_path": "results\\reverse_animals_02\\CarParking.onnx",
+            "reward": 3.7815191970458106,
+            "creation_time": 1793803898.5484433,
+            "auxillary_file_paths": [
+                "results\\reverse_animals_02\\CarParking\\CarParking-10000012.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.1.0",
+        "torch_version": "2.2.2+cpu"
+    }
+}

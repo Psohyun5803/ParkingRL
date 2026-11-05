@@ -85,8 +85,8 @@ public class CarAgent : Agent
     public Animal[] animals;
     [Tooltip("difficulty 0 / 1 일 때 나오는 동물 수")]
     public Vector2Int animalCount = new Vector2Int(1, 3);
-    [Tooltip("difficulty 0 일 때 동물 속도 (m/s). 0 = 가만히 있음")]
-    public float easyAnimalSpeed = 0f;
+    [Tooltip("difficulty 0 일 때 동물 속도 범위 (m/s). 0 = 가만히 있음")]
+    public Vector2 easyAnimalSpeedRange = new Vector2(0.3f, 0.6f);
     [Tooltip("difficulty 1 일 때 동물 속도 범위 (m/s)")]
     public Vector2 animalSpeed = new Vector2(0.4f, 1.0f);
     [Tooltip("이 확률로 차와 목표 칸 사이 경로 위에 동물을 놓음 (피하는 연습)")]
@@ -95,6 +95,12 @@ public class CarAgent : Agent
     public float animalMinSpawnDist = 2f;
     [Tooltip("동물과 부딪히면 받는 벌점 (벽 충돌보다 크게)")]
     public float animalHitPenalty = -2f;
+
+    [Header("동물 대기 (진행 방향에 동물이 있으면 멈춰 기다리기)")]
+    [Tooltip("차가 가려는 방향(전진/후진)으로 범퍼에서 이 거리(m)까지 차 폭만큼 BoxCast")]
+    public float waitRayLength = 2.5f;
+    [Tooltip("이 속도(m/s) 미만이면 멈춘 것으로 봄. 멈춰 있고 진행 경로에 동물이 걸리면 시간 패널티 없음")]
+    public float waitMaxSpeed = 0.15f;
 
     [Header("디버그")]
     [Tooltip("화면 좌상단에 상태 표시 (첫 번째 에이전트만)")]
@@ -114,6 +120,9 @@ public class CarAgent : Agent
     Vector2 carHalfSize;    // 차체 박스 반폭(x), 반길이(z)
     bool endRecorded;
     bool firstEpisode = true;
+    bool waiting;           // 동물 때문에 멈춰 기다리는 중 (시간 패널티 면제)
+    int waitSteps;
+    float travelDir = 1f;   // +1 전진 / -1 후진 (마지막으로 움직인 방향)
 
     static CarAgent hudOwner;
     string lastEndReason = "-";
@@ -157,6 +166,9 @@ public class CarAgent : Agent
         if (!firstEpisode && !endRecorded) RecordEnd(EndType.Timeout, "시간초과");
         firstEpisode = false;
         endRecorded = false;
+        waitSteps = 0;
+        waiting = false;
+        travelDir = reverseOnly ? -1f : 1f;
 
         // 0) 난이도 → 이번 에피소드 성공 조건
         difficulty = Mathf.Clamp01(
@@ -228,8 +240,10 @@ public class CarAgent : Agent
         var a = actions.ContinuousActions;
         move.SetInput(a[0], a[1]);
 
-        // 시간 패널티 (빨리 주차하도록)
-        if (MaxStep > 0) AddReward(-1f / MaxStep);
+        // 시간 패널티 (빨리 주차하도록). 동물이 가까이 있어서 멈춰 기다리는 중이면 면제
+        waiting = IsWaitingForAnimal();
+        if (waiting) waitSteps++;
+        else if (MaxStep > 0) AddReward(-1f / MaxStep);
 
         // potential 기반 shaping
         float phi = Potential();
@@ -271,6 +285,8 @@ public class CarAgent : Agent
         var animal = collision.collider.GetComponentInParent<Animal>();
         if (animal != null)
         {
+            // 멈춰 있는 차에 동물이 와서 닿은 건 차 잘못이 아님
+            if (Mathf.Abs(move.CurrentSpeed) < waitMaxSpeed) return;
             AddReward(animalHitPenalty);
             RecordEnd(EndType.AnimalHit, $"동물과 충돌({animal.name})");
             EndEpisode();
@@ -296,7 +312,10 @@ public class CarAgent : Agent
         stats.Add("Parking/CollisionRate", type == EndType.Collision ? 1f : 0f);
         stats.Add("Parking/TimeoutRate", type == EndType.Timeout ? 1f : 0f);
         if (animals != null && animals.Length > 0)
+        {
             stats.Add("Parking/AnimalHitRate", type == EndType.AnimalHit ? 1f : 0f);
+            stats.Add("Parking/WaitSeconds", waitSteps * Time.fixedDeltaTime);   // 에피소드당 기다린 시간
+        }
         stats.Add("Parking/Difficulty", difficulty);
 
         if (logEpisodeEnd && !Academy.Instance.IsCommunicatorOn)
@@ -321,7 +340,8 @@ public class CarAgent : Agent
             $"각도   {AngleError():F1}°      (성공 < {curSuccessAngle:F1}°)\n" +
             $"선여유 {LineMargin():F2} m   (성공 ≥ {curSuccessMargin:F2}, 음수=선 밟음)" +
             (IsCenterInsideSlot() && LineMargin() < curSuccessMargin ? "  ← 선 벌점 중!" : "") + "\n" +
-            $"속도   {move.CurrentSpeed:F2} m/s (성공 < {curSuccessSpeed:F2})\n" +
+            $"속도   {move.CurrentSpeed:F2} m/s (성공 < {curSuccessSpeed:F2})" +
+            (waiting ? "  ← 동물 대기 중 (시간 패널티 없음)" : "") + "\n" +
             $"누적보상 {GetCumulativeReward():F3}\n" +
             $"마지막 종료: {lastEndReason}\n" +
             $"성공 {endCounts[0]} / 충돌 {endCounts[1]} / 추락 {endCounts[2]} / 시간초과 {endCounts[3]} / 동물 {endCounts[4]}\n" +
@@ -414,7 +434,8 @@ public class CarAgent : Agent
             an.gameObject.SetActive(on);
             if (!on) continue;
 
-            float spd = Mathf.Lerp(easyAnimalSpeed, Random.Range(animalSpeed.x, animalSpeed.y), difficulty);
+            float spd = Mathf.Lerp(Random.Range(easyAnimalSpeedRange.x, easyAnimalSpeedRange.y),
+                                   Random.Range(animalSpeed.x, animalSpeed.y), difficulty);
             Vector3 pos = Vector3.zero;
             for (int tries = 0; tries < 30; tries++)
             {
@@ -433,6 +454,47 @@ public class CarAgent : Agent
             }
             an.ResetAnimal(pos, spd, transform);
         }
+    }
+
+    /// <summary>
+    /// 차가 멈춰 있고, 진행 방향(마지막으로 움직이던 방향: 전진 or 후진)으로 쏜
+    /// 차 폭만큼의 BoxCast 에 가장 먼저 걸린 것이 동물이면 '기다리는 중'.
+    /// (주차된 차/벽이 동물보다 앞에 있으면 해당 없음)
+    /// </summary>
+    bool IsWaitingForAnimal()
+    {
+        if (animals == null || animals.Length == 0) return false;
+        float spd = move.CurrentSpeed;
+        if (Mathf.Abs(spd) > 0.05f) travelDir = Mathf.Sign(spd);   // 움직이는 동안 방향 기억
+        if (Mathf.Abs(spd) >= waitMaxSpeed) return false;
+        return AnimalOnPath(out _);
+    }
+
+    bool AnimalOnPath(out RaycastHit nearest)
+    {
+        Vector3 dir = transform.forward * travelDir;
+        dir.y = 0f; dir.Normalize();
+        Vector3 center = transform.TransformPoint(carCenter);
+        // 범퍼 바로 앞(뒤)에서 시작, 높이는 바닥 위 0.25m (고양이 키 0.4m 도 걸리도록)
+        Vector3 origin = center + dir * (carHalfSize.y - 0.05f);
+        origin.y = envRoot.position.y + 0.25f;
+        Vector3 half = new Vector3(carHalfSize.x, 0.15f, 0.05f);
+
+        nearest = default;
+        float best = float.MaxValue;
+        var hits = Physics.BoxCastAll(origin, half, dir, transform.rotation, waitRayLength,
+                                      Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        foreach (var h in hits)
+        {
+            if (h.collider.transform.IsChildOf(transform)) continue;   // 자기 자신
+            if (h.distance <= 0f && h.point == Vector3.zero) continue; // 시작부터 겹친 것 (바닥 등)
+            if (h.distance < best) { best = h.distance; nearest = h; }
+        }
+        bool animal = best < float.MaxValue && nearest.collider.GetComponentInParent<Animal>() != null;
+#if UNITY_EDITOR
+        Debug.DrawRay(origin, dir * (best < float.MaxValue ? best : waitRayLength), animal ? Color.red : Color.yellow);
+#endif
+        return animal;
     }
 
     /// <summary>목표에 가까울수록, 가까이서 정렬될수록 커지는 potential</summary>
