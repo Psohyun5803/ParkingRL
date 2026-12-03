@@ -1,0 +1,28 @@
+{
+  "algo": "ppo",
+  "run_id": "perp_ppo_long_s1",
+  "seed": 1,
+  "steps": 10000000,
+  "noise": null,
+  "curriculum": {
+    "threshold": 1.5
+  },
+  "fixed_difficulty": null,
+  "hyperparameters": {
+    "learning_rate": 0.0003,
+    "n_steps": 2048,
+    "batch_size": 1024,
+    "n_epochs": 3,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_range": 0.2,
+    "ent_coef": 0.005,
+    "policy_kwargs": {
+      "net_arch": [
+        256,
+        256
+      ]
+    }
+  },
+  "started": "2026-11-30T16:04:28"
+}

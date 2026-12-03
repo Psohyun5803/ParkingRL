@@ -96,6 +96,9 @@ def discover_runs():
             rid = os.path.basename(d)
             if not os.path.isdir(d) or rid in runs:
                 continue
+            # SB3 run 은 끝까지 학습한 것만 (학습 중인 run 의 중간값이 섞이지 않게)
+            if fw == "sb3" and not os.path.exists(os.path.join(d, "completed.txt")):
+                continue
             m = NAME_RE.match(rid)
             if m:
                 runs[rid] = dict(run_id=rid, framework=fw, layout=LAYOUT_NAMES[m["layout"]],
@@ -205,7 +208,10 @@ def plot_groups(group_curves, metric, path, title, smooth):
         line, = ax.plot(grid / 1e6, m, label=f"{gname} (n={n})", linewidth=1.6)
         if n > 1:
             half = t95(n) * ys.std(axis=0, ddof=1) / math.sqrt(n)
-            ax.fill_between(grid / 1e6, m - half, m + half, color=line.get_color(), alpha=0.2, linewidth=0)
+            lo, hi = m - half, m + half
+            if metric in ("success", "collision", "timeout", "animal_hit", "difficulty"):   # 비율/난이도는 0~1 범위로 자름
+                lo, hi = np.clip(lo, 0, 1), np.clip(hi, 0, 1)
+            ax.fill_between(grid / 1e6, lo, hi, color=line.get_color(), alpha=0.2, linewidth=0)
         drew = True
     if not drew:
         plt.close(fig)
@@ -235,6 +241,7 @@ def main():
     p.add_argument("--name", default="", help="그래프 파일 이름 접두어")
     p.add_argument("--smooth", type=float, default=0.6, help="곡선 EMA smoothing (0~0.99)")
     p.add_argument("--all", action="store_true", help="include=0 인 run 도 포함")
+    p.add_argument("--exclude", default="", help="집계에서 뺄 run_id 정규식 (예: \"lr1e|clip0\")")
     args = p.parse_args()
 
     os.makedirs(os.path.join(OUT, "curves"), exist_ok=True)
@@ -245,6 +252,8 @@ def main():
             print(f"  [skip] {rid}: 폴더 없음")
             continue
         if run.get("include", "1") != "1" and not args.all:
+            continue
+        if args.exclude and re.search(args.exclude, rid):
             continue
         summary, curves = summarize_run(run, args.last)
         if summary is None:

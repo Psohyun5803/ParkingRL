@@ -1,0 +1,27 @@
+{
+  "algo": "a2c",
+  "run_id": "perp_a2c_base_s3",
+  "seed": 3,
+  "steps": 3000000,
+  "noise": null,
+  "curriculum": {
+    "threshold": 1.5
+  },
+  "fixed_difficulty": null,
+  "hyperparameters": {
+    "learning_rate": 0.0003,
+    "n_steps": 16,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "ent_coef": 0.005,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "policy_kwargs": {
+      "net_arch": [
+        256,
+        256
+      ]
+    }
+  },
+  "started": "2026-11-07T06:27:52"
+}

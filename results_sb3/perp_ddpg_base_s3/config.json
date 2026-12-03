@@ -1,0 +1,28 @@
+{
+  "algo": "ddpg",
+  "run_id": "perp_ddpg_base_s3",
+  "seed": 3,
+  "steps": 3000000,
+  "noise": 0.3,
+  "curriculum": {
+    "threshold": 1.5
+  },
+  "fixed_difficulty": null,
+  "hyperparameters": {
+    "learning_rate": 0.0003,
+    "buffer_size": 500000,
+    "learning_starts": 20000,
+    "batch_size": 256,
+    "tau": 0.005,
+    "gamma": 0.99,
+    "train_freq": 1,
+    "gradient_steps": 2,
+    "policy_kwargs": {
+      "net_arch": [
+        256,
+        256
+      ]
+    }
+  },
+  "started": "2026-11-07T13:16:42"
+}

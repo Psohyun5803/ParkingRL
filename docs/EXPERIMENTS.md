@@ -126,8 +126,15 @@ Fine-tune (`config/car_parking_finetune.yaml`): lr 1.5e-4, beta 3e-3, difficulty
 같은 `<layout>_<algo>_<variant>` = 같은 그룹 → 시드 평균 / CI 계산.
 
 ### E1. 알고리즘 비교 (직각주차, 커리큘럼 사용)
-공정한 비교를 위해 모든 알고리즘을 **같은 SB3 래퍼, 같은 스텝 수, 같은 커리큘럼**으로 학습.
-Unity 에서 `ParkingTraining` 씬(9 envs, Behavior Type = Default)을 열고 명령 실행 후 ▶ Play.
+공정한 비교를 위해 모든 알고리즘을 **같은 SB3 래퍼, 같은 스텝 수(3M), 같은 커리큘럼, 같은 네트워크(256x2)**로 학습.
+비교 대상: **PPO / A2C / SAC / TD3 / DDPG** x seed 1, 2, 3 = 15 run.
+
+자동 실행 (에디터 없이 실행 파일로, 2개씩 동시에):
+1. Unity 메뉴 `Parking > Build Standalone Player (직각주차 9 envs, 알고리즘 비교용)` → `Builds/ParkingTraining9/ParkingTraining.exe`
+2. `python rl/run_algo_compare.py` (이미 끝난 run 은 건너뜀, 중간에 꺼도 다시 실행하면 이어서)
+3. `python rl/collect_results.py --groups perp_ppo_base,perp_a2c_base,perp_sac_base,perp_td3_base,perp_ddpg_base --name E1_algo`
+
+아래는 run 하나씩 수동으로 돌릴 때의 명령 (에디터 연결 시 `--env` 빼고 ▶ Play):
 
 | 그룹 | 명령 (seed 1 예시) |
 |---|---|
