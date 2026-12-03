@@ -97,15 +97,47 @@ public static class ParkingEnvBuilder
     [MenuItem("Parking/Build Reverse Parking + Animals Scene (9 envs, 병렬학습)")]
     static void BuildAnimals9() => Build(9, Layout.ReverseAnimals);
 
-    static void Build(int envCount, Layout layout)
+    // ------------------------------------------------------------------ 독립 실행 파일 (SB3 알고리즘 비교용)
+    const string PlayerScenePath = "Assets/Scenes/Build/ParkingTraining9_Player.unity";
+    const string PlayerExePath = "Builds/ParkingTraining9/ParkingTraining.exe";
+
+    /// <summary>
+    /// 직각주차 9 envs 씬을 별도 파일로 새로 만들고 (Behavior Type = Default)
+    /// Windows 실행 파일로 빌드 → rl/run_algo_compare.py 가 에디터 없이 여러 개 동시에 실행.
+    /// 기존 ParkingTraining.unity 는 건드리지 않음.
+    /// </summary>
+    [MenuItem("Parking/Build Standalone Player (직각주차 9 envs, 알고리즘 비교용)")]
+    static void BuildPlayerPerpendicular()
     {
-        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(PlayerScenePath));
+        AssetDatabase.Refresh();
+        string scene = Build(9, Layout.Perpendicular, PlayerScenePath);
+        if (scene == null) return;
+
+        var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        {
+            scenes = new[] { scene },
+            locationPathName = PlayerExePath,
+            target = BuildTarget.StandaloneWindows64,
+            options = BuildOptions.None,
+        });
+        var s = report.summary;
+        if (s.result == UnityEditor.Build.Reporting.BuildResult.Succeeded)
+            Debug.Log($"실행 파일 빌드 완료: {System.IO.Path.GetFullPath(PlayerExePath)} ({s.totalSize / 1e6:F0} MB, {s.totalTime.TotalSeconds:F0}s)");
+        else
+            Debug.LogError($"빌드 실패: {s.result}, 오류 {s.totalErrors}개 (Console 확인)");
+    }
+
+    /// <returns>저장한 씬 경로 (실패 시 null)</returns>
+    static string Build(int envCount, Layout layout, string scenePathOverride = null)
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return null;
 
         var carPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CarPrefabPath);
         if (carPrefab == null)
         {
             Debug.LogError($"차 프리팹을 찾을 수 없음: {CarPrefabPath}");
-            return;
+            return null;
         }
 
         var spec = Spec(layout);
@@ -117,7 +149,7 @@ public static class ParkingEnvBuilder
             if (dogPrefab == null || catPrefab == null)
             {
                 Debug.LogError($"강아지/고양이 프리팹을 찾을 수 없음: {DogPrefabPath}, {CatPrefabPath}");
-                return;
+                return null;
             }
             EnsureTag(AnimalTag);
         }
@@ -143,8 +175,10 @@ public static class ParkingEnvBuilder
         if (cam != null)
             cam.transform.SetPositionAndRotation(new Vector3(0f, 20f, -14f), Quaternion.Euler(55f, 0f, 0f));
 
-        EditorSceneManager.SaveScene(scene, spec.scenePath);
-        Debug.Log($"{layout} 주차 학습 씬 생성 완료: {spec.scenePath} (환경 {envCount}개)");
+        string path = scenePathOverride ?? spec.scenePath;
+        EditorSceneManager.SaveScene(scene, path);
+        Debug.Log($"{layout} 주차 학습 씬 생성 완료: {path} (환경 {envCount}개)");
+        return path;
     }
 
     static void BuildEnv(string name, Vector3 origin, GameObject carPrefab, Dictionary<string, Material> mats,

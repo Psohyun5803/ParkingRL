@@ -103,7 +103,7 @@ def train(args):
     env = UnityParkingVecEnv(
         file_name=args.env, time_scale=args.time_scale,
         curriculum=curriculum, fixed_difficulty=args.difficulty, seed=args.seed,
-        no_graphics=args.no_graphics,
+        no_graphics=args.no_graphics, worker_id=args.worker_id,
     )
 
     kwargs = dict(spec["kwargs"])
@@ -140,6 +140,8 @@ def train(args):
     try:
         model.learn(total_timesteps=args.steps, callback=callbacks, tb_log_name=args.algo,
                     log_interval=10 ** 9)  # 콘솔/TB 기록은 ParkingLogCallback 이 담당
+        with open(os.path.join(out_dir, "completed.txt"), "w") as f:   # 끝까지 학습했다는 표시
+            f.write(f"{model.num_timesteps}\n{datetime.datetime.now().isoformat(timespec='seconds')}\n")
     except KeyboardInterrupt:
         print(">>> 중단됨 (Ctrl+C) - 현재 모델 저장")
     finally:
@@ -191,6 +193,8 @@ def main():
     p.add_argument("--env", default=None, help="빌드된 Unity 실행파일 경로 (없으면 에디터 연결)")
     p.add_argument("--time-scale", type=float, default=20.0)
     p.add_argument("--no-graphics", action="store_true")
+    p.add_argument("--worker-id", type=int, default=0,
+                   help="실행 파일(--env)을 여러 개 동시에 돌릴 때 서로 다른 값 (포트 5005+id)")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--no-curriculum", action="store_true", help="커리큘럼 없이 학습")
     p.add_argument("--curriculum-threshold", type=float, default=1.5)
