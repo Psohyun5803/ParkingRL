@@ -63,3 +63,5 @@ Thumbs.db
 # ML-Agents 실행 기록 / 실행기 오류 출력 (실행할 때마다 바뀜)
 Assets/ML-Agents/Timers/
 results_sb3/*.err
+# test folder 
+./test
