@@ -147,15 +147,25 @@ Fine-tune (`config/car_parking_finetune.yaml`): lr 1.5e-4, beta 3e-3, difficulty
 ML-Agents PPO (레퍼런스): `mlagents-learn config/car_parking.yaml --run-id perp_mlppo_base_s1 --seed 1`
 → SB3 PPO 와 구현이 다르므로 표에서 따로 표시.
 
-### E2. 하이퍼파라미터 비교 (가장 좋은 알고리즘 1개, 직각주차)
-| 그룹 | 바꾸는 값 |
-|---|---|
-| perp_ppo_lr1e-4 / perp_ppo_base / perp_ppo_lr1e-3 | learning_rate 1e-4 / 3e-4 / 1e-3 |
-| perp_ppo_ent0 / perp_ppo_base / perp_ppo_ent0.02 | ent_coef 0 / 0.005 / 0.02 |
-| perp_ppo_nocurr | 커리큘럼 없이 바로 difficulty 1 (`--no-curriculum --difficulty 1`) — 커리큘럼 효과 ablation |
+E1 추가: PPO·A2C는 3M에서 최고 난이도에 도달하지 못해 10M으로 다시 학습함 (`perp_ppo_long`, `perp_a2c_long`, 시드 3개).
 
-### E3. 과제 난이도 비교 (최종 설정, ML-Agents PPO 10M)
-`perp_mlppo_base`, `par_mlppo_base`, `revani_mlppo_base` 각 시드 3개.
+### E2. 과제 비교 (ML-Agents PPO 10M, 과제별 시드 1개)
+`parking_06` (직각), `parallel_01` (평행), `revani_ppo_wait_s1` (직각 + 후진 전용 + 동물, 대기형 보상).
+
+### E3. 동물 대응 보상 설계 비교 (직각 + 후진 전용 + 동물, ML-Agents PPO, 시드 1개)
+| run | 설계 |
+|---|---|
+| reverse_animals_01 | 회피형 10M: 동물과 닿으면 항상 −2, 종료 |
+| reverse_animals_02 | 회피형 + 이어서 학습 10M (난이도 1.0 고정, 총 20M) |
+| revani_ppo_wait_s1 | 대기형 10M: 0.15 m/s 이상으로 다가가 부딪친 경우만 −2, 동물 앞에서 멈춘 동안 시간 패널티 면제 |
+
+### E4. 하이퍼파라미터 비교 (직각 주차, SB3, 시드 3개)
+| 그룹 | 바꾸는 값 | 스텝 |
+|---|---|---|
+| perp_td3_lr1e4 / perp_td3_base / perp_td3_lr1e3 | TD3 learning_rate 1e-4 / 3e-4 / 1e-3 | 3M |
+| perp_ppo_clip01 / perp_ppo_long / perp_ppo_clip03 | PPO clip_range 0.1 / 0.2 / 0.3 | 10M |
+
+실행 예: `python rl/run_algo_compare.py --algos td3 --variant lr1e4 --extra "--set learning_rate=1e-4"`
 
 ### 시드
 모든 그룹 **seed 1, 2, 3** (시간이 되면 4, 5 추가). 시드는 PyTorch 가중치 초기화, 탐색 노이즈,
@@ -166,7 +176,9 @@ Unity `Random` (스폰 위치, 주차된 차 배치, 동물) 에 모두 적용�
 .\venv\Scripts\Activate.ps1
 python rl/collect_results.py                                  # 전체 (layout 별 그래프)
 python rl/collect_results.py --groups perp_ppo_base,perp_sac_base,perp_td3_base,perp_ddpg_base,perp_a2c_base --name E1_algo
-python rl/collect_results.py --groups perp_ppo_lr1e-4,perp_ppo_base,perp_ppo_lr1e-3 --name E2_lr
+python rl/collect_results.py --groups perp_td3_lr1e4,perp_td3_base,perp_td3_lr1e3 --name HP_td3_lr        # E4
+python rl/collect_results.py --groups perp_ppo_clip01,perp_ppo_long,perp_ppo_clip03 --name HP_ppo_clip    # E4
+python rl/report_figures.py                                   # E1 10M, E2, E3 보고서 그래프
 ```
 출력: `analysis/summary.csv` (run 별), `analysis/group_summary.csv` (그룹 평균/표준편차/CI),
 `analysis/results_table.md` (보고서 표), `analysis/fig_<name>_<metric>.png` (학습 곡선 + CI).

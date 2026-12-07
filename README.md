@@ -2,7 +2,7 @@
 
 Unity(ML-Agents)로 만든 주차장 시뮬레이터에서 차량 에이전트가 스스로 주차하는 법을 강화학습으로 배운다.
 연속 제어(가속·조향) 주차 과제에서 **5가지 강화학습 알고리즘(PPO, A2C, SAC, TD3, DDPG)** 을 비교하고,
-**과제 종류**(직각·평행·후진+동물)와 **보상 설계**가 학습에 미치는 영향을 실험했다.
+**과제 종류**(직각·평행·후진+동물), **보상 설계**, **하이퍼파라미터**가 학습에 미치는 영향을 실험했다.
 
 | 직각 주차 | 평행 주차 | 직각 + 후진 전용 + 동물 |
 |---|---|---|
@@ -120,28 +120,6 @@ State 크기: 직각·평행 주차 6 + 34 = **40차원**, 동물 과제 6 + 150
 
 그래프: [fig_E1_algo_success.png](analysis/fig_E1_algo_success.png) · [fig_E1_long_ppo_a2c.png](analysis/fig_E1_long_ppo_a2c.png) · [fig_E1_long_success.png](analysis/fig_E1_long_success.png)
 
-#### E1 보완: 하이퍼파라미터 비교 (시드 3개)
-
-E1의 결과가 기본 하이퍼파라미터 선택에 좌우되지 않는지 확인하기 위해, 성능이 좋았던 TD3의 학습률과 PPO의 clip 범위를 각각 3가지 값으로 바꿔 실험했다. 나머지 설정은 E1과 같다.
-
-| TD3 학습률 (3M) | 성공률 | 충돌률 | 최고 난이도 도달 |
-|---|---|---|---|
-| 1e-4 | 0.997 ± 0.000 | 0.002 ± 0.001 | 0.71M |
-| **3e-4 (기본)** | 0.997 ± 0.002 | 0.002 ± 0.002 | 0.41M |
-| 1e-3 | 0.996 ± 0.001 | 0.003 ± 0.001 | **0.36M** |
-
-| PPO clip (10M) | 성공률 | 충돌률 | 최고 난이도 도달 |
-|---|---|---|---|
-| 0.1 | 0.956 ± 0.049 | 0.019 ± 0.015 | 5.32M |
-| **0.2 (기본)** | **0.982 ± 0.012** | 0.005 ± 0.005 | **4.21M** |
-| 0.3 | 0.976 ± 0.022 | 0.007 ± 0.011 | 4.68M |
-
-- TD3는 학습률을 10배 범위에서 바꿔도 최종 성공률이 약 0.997로 같았다. 차이는 학습 속도에서만 났다. 1e-4는 최고 난이도 도달에 기본값보다 약 1.7배 많은 데이터가 필요했다.
-- PPO는 기본값 0.2가 가장 좋았지만, 0.3과의 차이는 신뢰구간 안이다. clip 0.1은 정책 업데이트 폭이 좁아 학습이 가장 느렸고 시드 간 편차도 가장 컸다.
-- 두 알고리즘 모두 기본값이 이미 적절했다. 따라서 E1의 알고리즘 간 차이는 하이퍼파라미터 선택 때문이 아니라고 볼 수 있다.
-
-그래프: [fig_HP_td3_lr_success.png](analysis/fig_HP_td3_lr_success.png) · [fig_HP_ppo_clip_success.png](analysis/fig_HP_ppo_clip_success.png)
-
 ### 1.4 E2. 과제 비교 (ML-Agents PPO 10M, 과제별 시드 1개)
 
 | 과제 | 성공률 | 충돌률 | 동물 충돌 | 최고 난이도 도달 |
@@ -173,9 +151,33 @@ E1의 결과가 기본 하이퍼파라미터 선택에 좌우되지 않는지 �
 
 그래프: [fig_E3_reward.png](analysis/fig_E3_reward.png)
 
+### 1.6 E4. 하이퍼파라미터 비교 (직각 주차, SB3, 시드 3개)
+
+E1의 결과가 기본 하이퍼파라미터 선택에 좌우되지 않는지 확인하기 위해, 두 가지를 각각 3가지 값으로 바꿔 실험했다. 나머지 설정은 E1과 같다.
+- 3M 스텝에서 가장 데이터 효율이 좋았던 TD3: 학습률
+- on-policy 대표인 PPO: clip 범위
+
+| TD3 학습률 (3M) | 성공률 | 충돌률 | 최고 난이도 도달 |
+|---|---|---|---|
+| 1e-4 | 0.997 ± 0.000 | 0.002 ± 0.001 | 0.71M |
+| **3e-4 (기본)** | 0.997 ± 0.002 | 0.002 ± 0.002 | 0.41M |
+| 1e-3 | 0.996 ± 0.001 | 0.003 ± 0.001 | **0.36M** |
+
+| PPO clip (10M) | 성공률 | 충돌률 | 최고 난이도 도달 |
+|---|---|---|---|
+| 0.1 | 0.956 ± 0.049 | 0.019 ± 0.015 | 5.32M |
+| **0.2 (기본)** | **0.982 ± 0.012** | 0.005 ± 0.005 | **4.21M** |
+| 0.3 | 0.976 ± 0.022 | 0.007 ± 0.011 | 4.68M |
+
+- TD3는 학습률을 10배 범위에서 바꿔도 최종 성공률이 약 0.997로 같았다. 차이는 학습 속도에서만 났다. 1e-4는 최고 난이도 도달에 기본값보다 약 1.7배 많은 데이터가 필요했다.
+- PPO는 기본값 0.2가 가장 좋았지만, 0.3과의 차이는 신뢰구간 안이다. clip 0.1은 정책 업데이트 폭이 좁아 학습이 가장 느렸고 시드 간 편차도 가장 컸다.
+- 두 알고리즘 모두 기본값이 이미 적절했다. 따라서 E1의 알고리즘 간 차이는 하이퍼파라미터 선택 때문이 아니라고 볼 수 있다.
+
+그래프: [fig_HP_td3_lr_success.png](analysis/fig_HP_td3_lr_success.png) · [fig_HP_ppo_clip_success.png](analysis/fig_HP_ppo_clip_success.png)
+
 전체 결과표: [analysis/results_table.md](analysis/results_table.md)
 
-### 1.6 학습된 모델 다운로드
+### 1.7 학습된 모델 다운로드
 
 모든 실험의 최종 모델(신경망 가중치)이 저장소에 들어 있다. 신경망 구조는 모두 같다: MLP 은닉층 256 × 256, 입력은 State(40 / 156차원), 출력은 Action 2차원.
 
@@ -194,7 +196,7 @@ E1의 결과가 기본 하이퍼파라미터 선택에 좌우되지 않는지 �
 | PPO | [s1](results_sb3/perp_ppo_base_s1/final_model.zip) · [s2](results_sb3/perp_ppo_base_s2/final_model.zip) · [s3](results_sb3/perp_ppo_base_s3/final_model.zip) | [s1](results_sb3/perp_ppo_long_s1/final_model.zip) · [s2](results_sb3/perp_ppo_long_s2/final_model.zip) · [s3](results_sb3/perp_ppo_long_s3/final_model.zip) |
 | A2C | [s1](results_sb3/perp_a2c_base_s1/final_model.zip) · [s2](results_sb3/perp_a2c_base_s2/final_model.zip) · [s3](results_sb3/perp_a2c_base_s3/final_model.zip) | [s1](results_sb3/perp_a2c_long_s1/final_model.zip) · [s2](results_sb3/perp_a2c_long_s2/final_model.zip) · [s3](results_sb3/perp_a2c_long_s3/final_model.zip) |
 
-하이퍼파라미터 비교 모델 12개도 같은 규칙의 경로에 있다.
+E4 하이퍼파라미터 비교 모델 12개도 같은 규칙의 경로에 있다.
 - TD3: `perp_td3_lr1e4_s*`, `perp_td3_lr1e3_s*`
 - PPO: `perp_ppo_clip01_s*`, `perp_ppo_clip03_s*`
 
@@ -302,14 +304,14 @@ mlagents-learn config/car_parking.yaml --run-id parking_07
 - 기존 모델에서 시작해 최고 난이도로 미세조정: `mlagents-learn config/car_parking_finetune.yaml --run-id <새 이름> --initialize-from <기존 run>`
 - 결과: `results/<run-id>/` (모델 `CarParking.onnx`, TensorBoard 기록)
 
-### 2.4 SB3 알고리즘 학습 (E1)
+### 2.4 SB3 알고리즘 학습 (E1, E4)
 
 실행 파일로 여러 실험을 동시에 자동 실행 (에디터 불필요):
 
 ```powershell
 python rl/run_algo_compare.py                                        # PPO/A2C/SAC/TD3/DDPG x 시드 1,2,3, 3M 스텝
 python rl/run_algo_compare.py --algos ppo a2c --steps 10000000 --variant long   # 10M 추가 실험
-# 하이퍼파라미터 비교 (같은 방식으로 lr1e3 = 1e-3, clip03 = 0.3)
+# E4 하이퍼파라미터 비교 (같은 방식으로 lr1e3 = 1e-3, clip03 = 0.3)
 python rl/run_algo_compare.py --algos td3 --variant lr1e4 --extra "--set learning_rate=1e-4" --parallel 3
 python rl/run_algo_compare.py --algos ppo --steps 10000000 --variant clip01 --extra "--set clip_range=0.1" --parallel 1 --worker-start 4
 python rl/run_algo_compare.py --dry-run                              # 실행할 명령만 확인
@@ -399,7 +401,7 @@ ParkingRL/
 │   ├── results_table.md                #   최종 결과표 (평균 ± 95% 신뢰구간)
 │   ├── summary.csv, group_summary.csv  #   실행별 / 그룹별 수치
 │   ├── curves/*.csv                    #   실행별 학습 곡선 데이터
-│   └── fig_*.png                       #   그래프 (E1, E2, E3)
+│   └── fig_*.png                       #   그래프 (E1~E4, E4는 fig_HP_*)
 ├── experiments/registry.csv            # 실험 목록 (이름 규칙에 안 맞는 실행의 그룹·시드 정보)
 ├── docs/EXPERIMENTS.md                 # 실험 환경, MDP, 지표, 하이퍼파라미터 상세
 ├── requirements.txt                    # Python 패키지 버전 (학습·실행용, Windows)
