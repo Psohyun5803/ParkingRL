@@ -181,7 +181,7 @@ E1의 결과가 기본 하이퍼파라미터 선택에 좌우되지 않는지 �
 
 모든 실험의 최종 모델(신경망 가중치)이 저장소에 들어 있다. 신경망 구조는 모두 같다: MLP 은닉층 256 × 256, 입력은 State(40 / 156차원), 출력은 Action 2차원.
 
-- **한 번에 받기:** [저장소 ZIP 다운로드](https://github.com/Psohyun5803/ParkingRL/archive/refs/heads/experiments-e1-e3.zip) 또는 `git clone`
+- **한 번에 받기:** [저장소 ZIP 다운로드](https://github.com/Psohyun5803/ParkingRL/archive/refs/heads/main.zip) 또는 `git clone`
 - **개별 파일:** 아래 링크를 연 뒤 GitHub 화면 오른쪽 위의 다운로드 버튼(↓)을 누른다.
 
 **E1. SB3 모델 (.zip, 직각 주차, 21개)**
