@@ -13,6 +13,12 @@ perp_ddpg_base_s3,sb3,perpendicular,ddpg,perp_ddpg_base,3,2981043,3.91,700245,0.
 perp_ppo_base_s1,sb3,perpendicular,ppo,perp_ppo_base,1,3001050,0.67,,0.5374,0.2333,0.2294,,,0.7916,176.9562,0.7805
 perp_ppo_base_s2,sb3,perpendicular,ppo,perp_ppo_base,2,3001050,0.66,,0.5656,0.2222,0.2122,,,0.8751,170.004,0.7313
 perp_ppo_base_s3,sb3,perpendicular,ppo,perp_ppo_base,3,3001050,0.6,,0.6119,0.2141,0.174,,,1.0343,133.1186,0.7598
+perp_ppo_clip01_s1,sb3,perpendicular,ppo,perp_ppo_clip01,1,10003500,2.81,5481918,0.936,0.0258,0.0382,,,3.5396,87.3884,0.9705
+perp_ppo_clip01_s2,sb3,perpendicular,ppo,perp_ppo_clip01,2,10003500,2.94,5701995,0.957,0.0147,0.0283,,,3.8052,70.2116,0.9845
+perp_ppo_clip01_s3,sb3,perpendicular,ppo,perp_ppo_clip01,3,10003500,2.53,4761666,0.9755,0.0161,0.0084,,,3.8858,66.8816,0.9945
+perp_ppo_clip03_s1,sb3,perpendicular,ppo,perp_ppo_clip03,1,10003500,2.47,4781673,0.9676,0.0121,0.0203,,,3.9479,61.0312,0.986
+perp_ppo_clip03_s2,sb3,perpendicular,ppo,perp_ppo_clip03,2,10003500,2.49,5141799,0.9768,0.0057,0.0176,,,4.0094,60.0954,0.992
+perp_ppo_clip03_s3,sb3,perpendicular,ppo,perp_ppo_clip03,3,10003500,1.7,4121442,0.985,0.0039,0.011,,,4.2066,52.7464,0.9975
 perp_ppo_long_s1,sb3,perpendicular,ppo,perp_ppo_long,1,10003500,2.14,4301505,0.9763,0.0075,0.0162,,,3.9931,59.2008,0.9893
 perp_ppo_long_s2,sb3,perpendicular,ppo,perp_ppo_long,2,10003500,2.08,4021407,0.9854,0.0039,0.0107,,,4.1471,55.4774,0.9975
 perp_ppo_long_s3,sb3,perpendicular,ppo,perp_ppo_long,3,10003500,2.13,4321512,0.9831,0.0047,0.0122,,,4.0589,57.283,1.0
@@ -22,6 +28,12 @@ perp_sac_base_s3,sb3,perpendicular,sac,perp_sac_base,3,2981043,7.07,660231,0.998
 perp_td3_base_s1,sb3,perpendicular,td3,perp_td3_base,1,2981043,4.49,400140,0.9959,0.0027,0.0014,,,4.4428,46.9158,1.0
 perp_td3_base_s2,sb3,perpendicular,td3,perp_td3_base,2,2981043,4.76,400140,0.9966,0.0018,0.0016,,,4.4174,47.6602,1.0
 perp_td3_base_s3,sb3,perpendicular,td3,perp_td3_base,3,2981043,4.76,440154,0.9975,0.0013,0.0012,,,4.4858,46.513,1.0
+perp_td3_lr1e3_s1,sb3,perpendicular,td3,perp_td3_lr1e3,1,2981043,6.09,320112,0.9966,0.0026,0.0008,,,4.4399,46.7662,1.0
+perp_td3_lr1e3_s2,sb3,perpendicular,td3,perp_td3_lr1e3,2,2981043,6.09,380133,0.9957,0.0036,0.0007,,,4.4114,47.1602,1.0
+perp_td3_lr1e3_s3,sb3,perpendicular,td3,perp_td3_lr1e3,3,2981043,5.5,380133,0.9955,0.0028,0.0017,,,4.4174,48.182,1.0
+perp_td3_lr1e4_s1,sb3,perpendicular,td3,perp_td3_lr1e4,1,2981043,7.07,700245,0.997,0.0014,0.0017,,,4.4465,47.6582,1.0
+perp_td3_lr1e4_s2,sb3,perpendicular,td3,perp_td3_lr1e4,2,2981043,6.7,720252,0.9967,0.0018,0.0014,,,4.4627,46.9748,1.0
+perp_td3_lr1e4_s3,sb3,perpendicular,td3,perp_td3_lr1e4,3,2981043,7.09,720252,0.997,0.0014,0.0017,,,4.4471,48.0094,1.0
 revani_ppo_wait_s1,mlagents,reverse_animals,ppo,revani_ppo_wait,1,10000000,3.79,2820000,0.9294,0.0206,0.0027,0.0473,0.0445,3.6635,96.2997,0.9677
 reverse_animals_01,mlagents,reverse_animals,ppo,revani_ppo_base,-1,10000000,3.63,5120000,0.6003,0.1258,0.2102,0.0637,,2.1031,301.5292,0.7616
 reverse_animals_02,mlagents,reverse_animals,ppo,revani_ppo_finetune,-1,10000000,3.62,20000,0.9115,0.0367,0.0077,0.0441,,3.6959,104.1382,0.9592

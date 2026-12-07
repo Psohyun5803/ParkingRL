@@ -120,6 +120,28 @@ State 크기: 직각·평행 주차 6 + 34 = **40차원**, 동물 과제 6 + 150
 
 그래프: [fig_E1_algo_success.png](analysis/fig_E1_algo_success.png) · [fig_E1_long_ppo_a2c.png](analysis/fig_E1_long_ppo_a2c.png) · [fig_E1_long_success.png](analysis/fig_E1_long_success.png)
 
+#### E1 보완: 하이퍼파라미터 비교 (시드 3개)
+
+E1의 결과가 기본 하이퍼파라미터 선택에 좌우되지 않는지 확인하기 위해, 성능이 좋았던 TD3의 학습률과 PPO의 clip 범위를 각각 3가지 값으로 바꿔 실험했다. 나머지 설정은 E1과 같다.
+
+| TD3 학습률 (3M) | 성공률 | 충돌률 | 최고 난이도 도달 |
+|---|---|---|---|
+| 1e-4 | 0.997 ± 0.000 | 0.002 ± 0.001 | 0.71M |
+| **3e-4 (기본)** | 0.997 ± 0.002 | 0.002 ± 0.002 | 0.41M |
+| 1e-3 | 0.996 ± 0.001 | 0.003 ± 0.001 | **0.36M** |
+
+| PPO clip (10M) | 성공률 | 충돌률 | 최고 난이도 도달 |
+|---|---|---|---|
+| 0.1 | 0.956 ± 0.049 | 0.019 ± 0.015 | 5.32M |
+| **0.2 (기본)** | **0.982 ± 0.012** | 0.005 ± 0.005 | **4.21M** |
+| 0.3 | 0.976 ± 0.022 | 0.007 ± 0.011 | 4.68M |
+
+- TD3는 학습률을 10배 범위에서 바꿔도 최종 성공률이 약 0.997로 같았다. 차이는 학습 속도에서만 났다. 1e-4는 최고 난이도 도달에 기본값보다 약 1.7배 많은 데이터가 필요했다.
+- PPO는 기본값 0.2가 가장 좋았지만, 0.3과의 차이는 신뢰구간 안이다. clip 0.1은 정책 업데이트 폭이 좁아 학습이 가장 느렸고 시드 간 편차도 가장 컸다.
+- 두 알고리즘 모두 기본값이 이미 적절했다. 따라서 E1의 알고리즘 간 차이는 하이퍼파라미터 선택 때문이 아니라고 볼 수 있다.
+
+그래프: [fig_HP_td3_lr_success.png](analysis/fig_HP_td3_lr_success.png) · [fig_HP_ppo_clip_success.png](analysis/fig_HP_ppo_clip_success.png)
+
 ### 1.4 E2. 과제 비교 (ML-Agents PPO 10M, 과제별 시드 1개)
 
 | 과제 | 성공률 | 충돌률 | 동물 충돌 | 최고 난이도 도달 |
@@ -172,6 +194,10 @@ State 크기: 직각·평행 주차 6 + 34 = **40차원**, 동물 과제 6 + 150
 | PPO | [s1](results_sb3/perp_ppo_base_s1/final_model.zip) · [s2](results_sb3/perp_ppo_base_s2/final_model.zip) · [s3](results_sb3/perp_ppo_base_s3/final_model.zip) | [s1](results_sb3/perp_ppo_long_s1/final_model.zip) · [s2](results_sb3/perp_ppo_long_s2/final_model.zip) · [s3](results_sb3/perp_ppo_long_s3/final_model.zip) |
 | A2C | [s1](results_sb3/perp_a2c_base_s1/final_model.zip) · [s2](results_sb3/perp_a2c_base_s2/final_model.zip) · [s3](results_sb3/perp_a2c_base_s3/final_model.zip) | [s1](results_sb3/perp_a2c_long_s1/final_model.zip) · [s2](results_sb3/perp_a2c_long_s2/final_model.zip) · [s3](results_sb3/perp_a2c_long_s3/final_model.zip) |
 
+하이퍼파라미터 비교 모델 12개도 같은 규칙의 경로에 있다.
+- TD3: `perp_td3_lr1e4_s*`, `perp_td3_lr1e3_s*`
+- PPO: `perp_ppo_clip01_s*`, `perp_ppo_clip03_s*`
+
 **E2·E3. ML-Agents PPO 모델 (.onnx, 5개)**
 - ONNX 표준 형식이라 `onnxruntime` 등으로 열어 구조와 가중치를 확인할 수 있다.
   - 예: `pip install onnxruntime` 후 `python -c "import onnxruntime as o; print([(i.name, i.shape) for i in o.InferenceSession('Assets/src/car_agent/Models/PPO/CarParking_ppo_parallel.onnx').get_inputs()])"`
@@ -206,13 +232,14 @@ Unity 에디터를 설치하지 않아도 아래 세 가지로 결과를 확인�
 
 ```bash
 pip install -r requirements-analysis.txt          # numpy, matplotlib, tensorboard
-python rl/collect_results.py --exclude "lr1e|clip0"
-python rl/collect_results.py --exclude "lr1e|clip0" --groups perp_ppo_base,perp_a2c_base,perp_sac_base,perp_td3_base,perp_ddpg_base --name E1_algo
+python rl/collect_results.py
+python rl/collect_results.py --groups perp_ppo_base,perp_a2c_base,perp_sac_base,perp_td3_base,perp_ddpg_base --name E1_algo
+python rl/collect_results.py --groups perp_td3_lr1e4,perp_td3_base,perp_td3_lr1e3 --name HP_td3_lr
+python rl/collect_results.py --groups perp_ppo_clip01,perp_ppo_long,perp_ppo_clip03 --name HP_ppo_clip
 python rl/report_figures.py
 ```
 
 - 출력은 `analysis/` 에 덮어쓴다. 다시 만든 `analysis/results_table.md` 가 1장의 표와 같은지 비교하면 된다.
-- `--exclude "lr1e|clip0"` 는 아직 진행 중인 추가 실험을 빼는 옵션이다.
 
 **B. 학습된 모델 시연 (Windows)**
 
@@ -282,6 +309,9 @@ mlagents-learn config/car_parking.yaml --run-id parking_07
 ```powershell
 python rl/run_algo_compare.py                                        # PPO/A2C/SAC/TD3/DDPG x 시드 1,2,3, 3M 스텝
 python rl/run_algo_compare.py --algos ppo a2c --steps 10000000 --variant long   # 10M 추가 실험
+# 하이퍼파라미터 비교 (같은 방식으로 lr1e3 = 1e-3, clip03 = 0.3)
+python rl/run_algo_compare.py --algos td3 --variant lr1e4 --extra "--set learning_rate=1e-4" --parallel 3
+python rl/run_algo_compare.py --algos ppo --steps 10000000 --variant clip01 --extra "--set clip_range=0.1" --parallel 1 --worker-start 4
 python rl/run_algo_compare.py --dry-run                              # 실행할 명령만 확인
 ```
 
