@@ -222,54 +222,97 @@ E4 하이퍼파라미터 비교 모델 12개도 같은 규칙의 경로에 있�
 
 ### 2.0 Unity 없이 확인하기
 
-Unity 에디터를 설치하지 않아도 아래 세 가지로 결과를 확인할 수 있다.
+Unity를 설치하지 않은 PC에서도 아래 세 가지로 결과를 확인할 수 있다. B의 실행 파일은 Unity 실행에 필요한 부분이 모두 들어 있는 독립 실행 파일이라 Unity 설치가 필요 없다.
 
-| 방법 | 확인할 수 있는 것 | 필요한 것 |
-|---|---|---|
-| A. 결과표·그래프 다시 만들기 | 보고서의 모든 수치(평균 ± 95% 신뢰구간)와 그래프 | Python만 (OS 무관) |
-| B. 학습된 모델 시연 | 직각 주차에서 SB3 모델 5종이 실제로 주차하는 모습 | Python + 실행 파일 (Windows) |
-| C. 모델 파일 확인 | 저장된 모델의 입력·출력 크기, 학습 스텝 수 | Python |
+| 방법 | 하는 일 | 모델 실행 | 필요한 것 |
+|---|---|---|---|
+| A. 결과표·그래프 다시 만들기 | 저장소의 학습 기록(TensorBoard 로그)으로 보고서의 수치와 그래프를 다시 만든다 | ✗ | Python (버전·OS 무관) |
+| B. 학습된 모델 시연 | 직각 주차 환경에서 학습된 SB3 모델이 실제로 차를 운전한다 | ✓ | Windows + Python 3.10 |
+| C. 모델 파일 확인 | 모델 파일을 불러와 입력·출력 크기와 학습 스텝 수를 확인한다 | ✗ | Python |
+
+아래 명령은 Windows PowerShell 기준이다. 가상환경을 `activate` 하지 않고 `.\venv_*\Scripts\python.exe` 로 직접 실행하므로, PowerShell 실행 정책 때문에 `activate` 가 막혀도 그대로 따라 할 수 있다. macOS·Linux에서는 `.\venv_a\Scripts\python.exe` 대신 `venv_a/bin/python` 을 쓴다.
+
+**0. 저장소 받기**
+
+```powershell
+git clone https://github.com/Psohyun5803/ParkingRL.git
+cd ParkingRL
+```
+
+git이 없으면 [ZIP 다운로드](https://github.com/Psohyun5803/ParkingRL/archive/refs/heads/main.zip) 후 압축을 풀고 그 폴더에서 진행한다. 이 경우 A의 마지막 `git status` 확인은 할 수 없다.
 
 **A. 결과표·그래프 다시 만들기**
 
-저장소에 들어 있는 학습 기록(TensorBoard 로그)만 읽어서 표와 그래프를 다시 만든다. 학습을 다시 하지 않는다.
+학습을 다시 하지 않고, 저장된 학습 기록만 읽어서 표와 그래프를 다시 만든다.
 
-```bash
-pip install -r requirements-analysis.txt          # numpy, matplotlib, tensorboard
-python rl/collect_results.py
-python rl/collect_results.py --groups perp_ppo_base,perp_a2c_base,perp_sac_base,perp_td3_base,perp_ddpg_base --name E1_algo
-python rl/collect_results.py --groups perp_td3_lr1e4,perp_td3_base,perp_td3_lr1e3 --name HP_td3_lr
-python rl/collect_results.py --groups perp_ppo_clip01,perp_ppo_long,perp_ppo_clip03 --name HP_ppo_clip
-python rl/report_figures.py
+```powershell
+python -m venv venv_a
+.\venv_a\Scripts\python.exe -m pip install -r requirements-analysis.txt      # numpy, matplotlib, tensorboard
+.\venv_a\Scripts\python.exe rl/collect_results.py
+.\venv_a\Scripts\python.exe rl/collect_results.py --groups perp_ppo_base,perp_a2c_base,perp_sac_base,perp_td3_base,perp_ddpg_base --name E1_algo
+.\venv_a\Scripts\python.exe rl/collect_results.py --groups perp_td3_lr1e4,perp_td3_base,perp_td3_lr1e3 --name HP_td3_lr
+.\venv_a\Scripts\python.exe rl/collect_results.py --groups perp_ppo_clip01,perp_ppo_long,perp_ppo_clip03 --name HP_ppo_clip
+.\venv_a\Scripts\python.exe rl/report_figures.py
+git status --short -- analysis/*.md analysis/*.csv
 ```
 
-- 출력은 `analysis/` 에 덮어쓴다. 다시 만든 `analysis/results_table.md` 가 1장의 표와 같은지 비교하면 된다.
+- 결과는 `analysis/` 에 덮어쓴다.
+- **정상:** 마지막 `git status` 가 아무것도 출력하지 않으면, 다시 만든 결과표가 저장소의 결과표(1장의 수치)와 완전히 같다는 뜻이다.
+- 그래프 PNG는 matplotlib 버전에 따라 바이트가 달라져 "변경됨"으로 표시될 수 있지만, 내용은 같다.
 
 **B. 학습된 모델 시연 (Windows)**
 
-1. 저장소 [Releases](https://github.com/Psohyun5803/ParkingRL/releases) 에서 `ParkingTraining9.zip` 을 받아 `Builds/ParkingTraining9/` 에 압축을 푼다.
-   - 직각 주차 9개 환경이 들어 있는 Unity 실행 파일이다 (`Builds/ParkingTraining9/ParkingTraining.exe`).
-2. Python 패키지를 설치한다: `pip install -r requirements.txt` (Python 3.10)
-3. 모델을 실행하면 창이 열리고 9대의 차가 동시에 주차한다. 끝낼 때는 터미널에서 Ctrl + C.
+1) [Release v1.0](https://github.com/Psohyun5803/ParkingRL/releases/tag/v1.0) 에서 실행 파일을 받아 압축을 푼다. 직각 주차 환경 9개가 들어 있다.
 
 ```powershell
-python rl/train_sb3.py --play results_sb3/perp_td3_base_s1/final_model.zip --env Builds/ParkingTraining9/ParkingTraining.exe --time-scale 1
+Invoke-WebRequest https://github.com/Psohyun5803/ParkingRL/releases/download/v1.0/ParkingTraining9.zip -OutFile ParkingTraining9.zip
+Expand-Archive ParkingTraining9.zip -DestinationPath Builds\ParkingTraining9
+Test-Path Builds\ParkingTraining9\ParkingTraining.exe       # True 가 나와야 한다
 ```
 
-- 모델 경로의 `td3` 를 `sac`, `ddpg`, `ppo`, `a2c` 로 바꾸면 다른 알고리즘을 볼 수 있다. PPO·A2C 10M 모델은 `perp_ppo_long_s1`, `perp_a2c_long_s1`.
-- 터미널에 에피소드마다 결과(보상, 길이)가 출력된다.
-- 같은 실행 파일로 학습도 할 수 있다: `python rl/run_algo_compare.py --algos td3 --seeds 1 --steps 300000 --variant test` (짧게 30만 스텝).
-- 평행 주차·동물 과제 모델(.onnx)은 ML-Agents 형식이라 Unity 에디터가 있어야 실행할 수 있다 (2.6절).
+2) Python 3.10 가상환경을 만들고 패키지를 설치한다. PyTorch가 포함되어 5~10분 걸린다. `mlagents` 패키지가 Python 3.10에서만 설치되므로 버전을 맞춰야 한다.
 
-**C. 모델 파일 확인**
-
-```bash
-pip install stable-baselines3   # 버전 고정 없이 설치 (2.4.1은 numpy<2를 요구해서 Python 3.13 이상에서는 설치 실패)
-python -c "from stable_baselines3 import TD3; m = TD3.load('results_sb3/perp_td3_base_s1/final_model.zip', device='cpu'); print(m.observation_space.shape, m.action_space, m.num_timesteps)"
-# 출력 예: (40,) Box(-1.0, 1.0, (2,), float32) 3000006   ← 관측 40차원(벡터 6 + 레이 34), 행동 2차원, 3M 스텝 학습
+```powershell
+py -3.10 -m venv venv_b
+.\venv_b\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-최신 SB3에서는 `Could not deserialize object lr_schedule` 경고가 뜬다. 학습률 스케줄 객체만 못 읽는 것이고 정책 가중치는 정상으로 불러오므로 무시해도 된다.
+3) 모델을 실행한다.
+
+```powershell
+.\venv_b\Scripts\python.exe rl/train_sb3.py --play results_sb3/perp_td3_base_s1/final_model.zip --env Builds/ParkingTraining9/ParkingTraining.exe --time-scale 1
+```
+
+- **정상:** 창이 열리고 차 9대가 동시에 주차한다. 터미널에는 에피소드마다 보상과 길이가 출력되며, 주차에 성공하면 보상이 약 4이다.
+- **명령 한 번에 모델 하나만 실행된다.** 여러 모델이 차례로 실행되지 않는다.
+  - 창 하나에 주차장 9개가 있고, 같은 모델이 차 9대를 동시에 운전한다.
+  - 에피소드가 끝나면 자동으로 새로 시작하므로, Ctrl + C를 누를 때까지 계속 실행된다. Ctrl + C를 누르면 실행 파일 창도 함께 닫힌다.
+- **다른 모델을 보려면** Ctrl + C로 종료한 뒤, `--play` 뒤의 폴더 이름만 바꿔 같은 명령을 다시 실행한다.
+
+| 모델 | `--play` 경로 |
+|---|---|
+| SAC | `results_sb3/perp_sac_base_s1/final_model.zip` |
+| TD3 | `results_sb3/perp_td3_base_s1/final_model.zip` |
+| DDPG | `results_sb3/perp_ddpg_base_s1/final_model.zip` |
+| PPO (10M) | `results_sb3/perp_ppo_long_s1/final_model.zip` |
+| A2C (10M) | `results_sb3/perp_a2c_long_s1/final_model.zip` |
+
+- 시드 2, 3 모델은 `_s1` 을 `_s2`, `_s3` 로 바꾼다.
+- PPO·A2C는 3M 모델(`perp_ppo_base_s1`, `perp_a2c_base_s1`)이 최고 난이도까지 학습되지 않아, 위 표에는 10M 모델을 적었다.
+- 같은 실행 파일로 짧은 학습도 해 볼 수 있다 (30만 스텝): `.\venv_b\Scripts\python.exe rl/run_algo_compare.py --algos td3 --seeds 1 --steps 300000 --variant test`
+- 평행 주차·동물 과제 모델(.onnx)은 실행 파일로 빌드하지 않아 Unity 에디터에서만 시연할 수 있다 (2.6절). 이 모델들의 수치는 A로 확인할 수 있다.
+
+**C. 모델 파일 확인 (A의 가상환경 사용)**
+
+```powershell
+.\venv_a\Scripts\python.exe -m pip install stable-baselines3
+.\venv_a\Scripts\python.exe -c "from stable_baselines3 import TD3; m = TD3.load('results_sb3/perp_td3_base_s1/final_model.zip', device='cpu'); print(m.observation_space.shape, m.action_space, m.num_timesteps)"
+```
+
+- **정상:** `(40,) Box(-1.0, 1.0, (2,), float32) 3000006`
+  - 관측 40차원(벡터 6 + 레이 34), 행동 2차원, 3M 스텝 학습을 뜻한다.
+- 버전을 고정하지 않고 최신 SB3를 설치한다. 2.4.1은 numpy<2를 요구해서 Python 3.13 이상에서는 설치에 실패한다.
+- 최신 SB3에서는 `Could not deserialize object lr_schedule` 경고가 뜬다. 학습률 스케줄 객체만 못 읽는 것이고 정책 가중치는 정상으로 불러오므로 무시해도 된다.
 
 ### 2.1 준비
 
