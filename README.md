@@ -2,7 +2,7 @@
 
 Unity(ML-Agents)로 만든 주차장 시뮬레이터에서 차량 에이전트가 스스로 주차하는 법을 강화학습으로 배운다.
 연속 제어(가속·조향) 주차 과제에서 **5가지 강화학습 알고리즘(PPO, A2C, SAC, TD3, DDPG)** 을 비교하고,
-**과제 종류**(직각·평행·후진+동물)와 **보상 설계**가 학습에 미치는 영향을 실험했다.
+**과제 종류**(직각·평행·후진+동물), **보상 설계**, **하이퍼파라미터**가 학습에 미치는 영향을 실험했다.
 
 | 직각 주차 | 평행 주차 | 직각 + 후진 전용 + 동물 |
 |---|---|---|
@@ -151,7 +151,68 @@ State 크기: 직각·평행 주차 6 + 34 = **40차원**, 동물 과제 6 + 150
 
 그래프: [fig_E3_reward.png](analysis/fig_E3_reward.png)
 
+### 1.6 E4. 하이퍼파라미터 비교 (직각 주차, SB3, 시드 3개)
+
+E1의 결과가 기본 하이퍼파라미터 선택에 좌우되지 않는지 확인하기 위해, 두 가지를 각각 3가지 값으로 바꿔 실험했다. 나머지 설정은 E1과 같다.
+- 3M 스텝에서 가장 데이터 효율이 좋았던 TD3: 학습률
+- on-policy 대표인 PPO: clip 범위
+
+| TD3 학습률 (3M) | 성공률 | 충돌률 | 최고 난이도 도달 |
+|---|---|---|---|
+| 1e-4 | 0.997 ± 0.000 | 0.002 ± 0.001 | 0.71M |
+| **3e-4 (기본)** | 0.997 ± 0.002 | 0.002 ± 0.002 | 0.41M |
+| 1e-3 | 0.996 ± 0.001 | 0.003 ± 0.001 | **0.36M** |
+
+| PPO clip (10M) | 성공률 | 충돌률 | 최고 난이도 도달 |
+|---|---|---|---|
+| 0.1 | 0.956 ± 0.049 | 0.019 ± 0.015 | 5.32M |
+| **0.2 (기본)** | **0.982 ± 0.012** | 0.005 ± 0.005 | **4.21M** |
+| 0.3 | 0.976 ± 0.022 | 0.007 ± 0.011 | 4.68M |
+
+- TD3는 학습률을 10배 범위에서 바꿔도 최종 성공률이 약 0.997로 같았다. 차이는 학습 속도에서만 났다. 1e-4는 최고 난이도 도달에 기본값보다 약 1.7배 많은 데이터가 필요했다.
+- PPO는 기본값 0.2가 가장 좋았지만, 0.3과의 차이는 신뢰구간 안이다. clip 0.1은 정책 업데이트 폭이 좁아 학습이 가장 느렸고 시드 간 편차도 가장 컸다.
+- 두 알고리즘 모두 기본값이 이미 적절했다. 따라서 E1의 알고리즘 간 차이는 하이퍼파라미터 선택 때문이 아니라고 볼 수 있다.
+
+그래프: [fig_HP_td3_lr_success.png](analysis/fig_HP_td3_lr_success.png) · [fig_HP_ppo_clip_success.png](analysis/fig_HP_ppo_clip_success.png)
+
 전체 결과표: [analysis/results_table.md](analysis/results_table.md)
+
+### 1.7 학습된 모델 다운로드
+
+모든 실험의 최종 모델(신경망 가중치)이 저장소에 들어 있다. 신경망 구조는 모두 같다: MLP 은닉층 256 × 256, 입력은 State(40 / 156차원), 출력은 Action 2차원.
+
+- **한 번에 받기:** [저장소 ZIP 다운로드](https://github.com/Psohyun5803/ParkingRL/archive/refs/heads/experiments-e1-e3.zip) 또는 `git clone`
+- **개별 파일:** 아래 링크를 연 뒤 GitHub 화면 오른쪽 위의 다운로드 버튼(↓)을 누른다.
+
+**E1. SB3 모델 (.zip, 직각 주차, 21개)**
+- 경로: `results_sb3/perp_<알고리즘>_<설정>_s<시드>/final_model.zip`
+- 불러오기: `TD3.load(경로)` 형태로 Python에서 바로 불러올 수 있다 (2.0절 C, 2.6절).
+
+| 알고리즘 | 3M 스텝 (시드 1 / 2 / 3) | 10M 스텝 (시드 1 / 2 / 3) |
+|---|---|---|
+| SAC | [s1](results_sb3/perp_sac_base_s1/final_model.zip) · [s2](results_sb3/perp_sac_base_s2/final_model.zip) · [s3](results_sb3/perp_sac_base_s3/final_model.zip) | – |
+| TD3 | [s1](results_sb3/perp_td3_base_s1/final_model.zip) · [s2](results_sb3/perp_td3_base_s2/final_model.zip) · [s3](results_sb3/perp_td3_base_s3/final_model.zip) | – |
+| DDPG | [s1](results_sb3/perp_ddpg_base_s1/final_model.zip) · [s2](results_sb3/perp_ddpg_base_s2/final_model.zip) · [s3](results_sb3/perp_ddpg_base_s3/final_model.zip) | – |
+| PPO | [s1](results_sb3/perp_ppo_base_s1/final_model.zip) · [s2](results_sb3/perp_ppo_base_s2/final_model.zip) · [s3](results_sb3/perp_ppo_base_s3/final_model.zip) | [s1](results_sb3/perp_ppo_long_s1/final_model.zip) · [s2](results_sb3/perp_ppo_long_s2/final_model.zip) · [s3](results_sb3/perp_ppo_long_s3/final_model.zip) |
+| A2C | [s1](results_sb3/perp_a2c_base_s1/final_model.zip) · [s2](results_sb3/perp_a2c_base_s2/final_model.zip) · [s3](results_sb3/perp_a2c_base_s3/final_model.zip) | [s1](results_sb3/perp_a2c_long_s1/final_model.zip) · [s2](results_sb3/perp_a2c_long_s2/final_model.zip) · [s3](results_sb3/perp_a2c_long_s3/final_model.zip) |
+
+E4 하이퍼파라미터 비교 모델 12개도 같은 규칙의 경로에 있다.
+- TD3: `perp_td3_lr1e4_s*`, `perp_td3_lr1e3_s*`
+- PPO: `perp_ppo_clip01_s*`, `perp_ppo_clip03_s*`
+
+**E2·E3. ML-Agents PPO 모델 (.onnx, 5개)**
+- ONNX 표준 형식이라 `onnxruntime` 등으로 열어 구조와 가중치를 확인할 수 있다.
+  - 예: `pip install onnxruntime` 후 `python -c "import onnxruntime as o; print([(i.name, i.shape) for i in o.InferenceSession('Assets/src/car_agent/Models/PPO/CarParking_ppo_parallel.onnx').get_inputs()])"`
+  - 출력: `[('obs_0', ['batch', 34]), ('obs_1', ['batch', 6])]`. 레이 34차원과 벡터 6차원이다. 동물 과제 모델은 레이가 150차원이다.
+- 시연은 Unity에서 한다 (2.6절).
+
+| 모델 | 실험 | 성공률 |
+|---|---|---|
+| [CarParking_ppo_backparking .onnx](<Assets/src/car_agent/Models/PPO/CarParking_ppo_backparking .onnx>) | E2 직각 주차 (parking_06) | 0.979 |
+| [CarParking_ppo_parallel.onnx](Assets/src/car_agent/Models/PPO/CarParking_ppo_parallel.onnx) | E2 평행 주차 (parallel_01) | 0.879 |
+| [CarParking_ppo_animal_ver2.onnx](Assets/src/car_agent/Models/PPO/CarParking_ppo_animal_ver2.onnx) | E2·E3 동물 과제, 대기형 10M (revani_ppo_wait_s1) | 0.929 |
+| [CarParking_ppo_animal_avoid10M.onnx](Assets/src/car_agent/Models/PPO/CarParking_ppo_animal_avoid10M.onnx) | E3 회피형 10M (reverse_animals_01) | 0.600 |
+| [CarParking_ppo_animal.onnx](Assets/src/car_agent/Models/PPO/CarParking_ppo_animal.onnx) | E3 회피형 + 이어서 학습 20M (reverse_animals_02) | 0.911 |
 
 ---
 
@@ -173,13 +234,14 @@ Unity 에디터를 설치하지 않아도 아래 세 가지로 결과를 확인�
 
 ```bash
 pip install -r requirements-analysis.txt          # numpy, matplotlib, tensorboard
-python rl/collect_results.py --exclude "lr1e|clip0"
-python rl/collect_results.py --exclude "lr1e|clip0" --groups perp_ppo_base,perp_a2c_base,perp_sac_base,perp_td3_base,perp_ddpg_base --name E1_algo
+python rl/collect_results.py
+python rl/collect_results.py --groups perp_ppo_base,perp_a2c_base,perp_sac_base,perp_td3_base,perp_ddpg_base --name E1_algo
+python rl/collect_results.py --groups perp_td3_lr1e4,perp_td3_base,perp_td3_lr1e3 --name HP_td3_lr
+python rl/collect_results.py --groups perp_ppo_clip01,perp_ppo_long,perp_ppo_clip03 --name HP_ppo_clip
 python rl/report_figures.py
 ```
 
 - 출력은 `analysis/` 에 덮어쓴다. 다시 만든 `analysis/results_table.md` 가 1장의 표와 같은지 비교하면 된다.
-- `--exclude "lr1e|clip0"` 는 아직 진행 중인 추가 실험을 빼는 옵션이다.
 
 **B. 학습된 모델 시연 (Windows)**
 
@@ -200,9 +262,12 @@ python rl/train_sb3.py --play results_sb3/perp_td3_base_s1/final_model.zip --env
 **C. 모델 파일 확인**
 
 ```bash
+pip install stable-baselines3   # 버전 고정 없이 설치 (2.4.1은 numpy<2를 요구해서 Python 3.13 이상에서는 설치 실패)
 python -c "from stable_baselines3 import TD3; m = TD3.load('results_sb3/perp_td3_base_s1/final_model.zip', device='cpu'); print(m.observation_space.shape, m.action_space, m.num_timesteps)"
 # 출력 예: (40,) Box(-1.0, 1.0, (2,), float32) 3000006   ← 관측 40차원(벡터 6 + 레이 34), 행동 2차원, 3M 스텝 학습
 ```
+
+최신 SB3에서는 `Could not deserialize object lr_schedule` 경고가 뜬다. 학습률 스케줄 객체만 못 읽는 것이고 정책 가중치는 정상으로 불러오므로 무시해도 된다.
 
 ### 2.1 준비
 
@@ -239,13 +304,16 @@ mlagents-learn config/car_parking.yaml --run-id parking_07
 - 기존 모델에서 시작해 최고 난이도로 미세조정: `mlagents-learn config/car_parking_finetune.yaml --run-id <새 이름> --initialize-from <기존 run>`
 - 결과: `results/<run-id>/` (모델 `CarParking.onnx`, TensorBoard 기록)
 
-### 2.4 SB3 알고리즘 학습 (E1)
+### 2.4 SB3 알고리즘 학습 (E1, E4)
 
 실행 파일로 여러 실험을 동시에 자동 실행 (에디터 불필요):
 
 ```powershell
 python rl/run_algo_compare.py                                        # PPO/A2C/SAC/TD3/DDPG x 시드 1,2,3, 3M 스텝
 python rl/run_algo_compare.py --algos ppo a2c --steps 10000000 --variant long   # 10M 추가 실험
+# E4 하이퍼파라미터 비교 (같은 방식으로 lr1e3 = 1e-3, clip03 = 0.3)
+python rl/run_algo_compare.py --algos td3 --variant lr1e4 --extra "--set learning_rate=1e-4" --parallel 3
+python rl/run_algo_compare.py --algos ppo --steps 10000000 --variant clip01 --extra "--set clip_range=0.1" --parallel 1 --worker-start 4
 python rl/run_algo_compare.py --dry-run                              # 실행할 명령만 확인
 ```
 
@@ -333,7 +401,7 @@ ParkingRL/
 │   ├── results_table.md                #   최종 결과표 (평균 ± 95% 신뢰구간)
 │   ├── summary.csv, group_summary.csv  #   실행별 / 그룹별 수치
 │   ├── curves/*.csv                    #   실행별 학습 곡선 데이터
-│   └── fig_*.png                       #   그래프 (E1, E2, E3)
+│   └── fig_*.png                       #   그래프 (E1~E4, E4는 fig_HP_*)
 ├── experiments/registry.csv            # 실험 목록 (이름 규칙에 안 맞는 실행의 그룹·시드 정보)
 ├── docs/EXPERIMENTS.md                 # 실험 환경, MDP, 지표, 하이퍼파라미터 상세
 ├── requirements.txt                    # Python 패키지 버전 (학습·실행용, Windows)
