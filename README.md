@@ -1,0 +1,299 @@
+# ParkingRL — Unity 시뮬레이터 기반 강화학습 자율주차
+
+Unity(ML-Agents)로 만든 주차장 시뮬레이터에서 차량 에이전트가 스스로 주차하는 법을 강화학습으로 배운다.
+연속 제어(가속·조향) 주차 과제에서 **5가지 강화학습 알고리즘(PPO, A2C, SAC, TD3, DDPG)** 을 비교하고,
+**과제 종류**(직각·평행·후진+동물)와 **보상 설계**가 학습에 미치는 영향을 실험했다.
+
+| 직각 주차 | 평행 주차 | 직각 + 후진 전용 + 동물 |
+|---|---|---|
+| 칸 7개, 앞·뒤 어느 방향으로 넣어도 성공 | 칸 5개, 연석을 따라 앞뒤 차 사이에 주차 | 직각 주차 맵 + 후진 주차만 인정 + 돌아다니는 강아지·고양이 |
+
+---
+
+## 1. 실험 진행 내용
+
+### 1.1 환경 (MDP)
+
+**State (관측)**
+- 벡터 6차원: 목표 칸까지 상대 위치 (x, z), 목표 칸과의 방향 차이 (sin, cos), 속도, 조향각
+- 레이 센서 (RayPerceptionSensor3D, 360°, 길이 8 m)
+  - 직각·평행: 광선 17개, 장애물까지 거리
+  - 동물 과제: 광선 25개, `Animal` 태그 구분, 2프레임 스택 (움직임 방향 파악)
+
+**Action (연속 2차원, [-1, 1])**
+- `throttle` (+ 전진 / − 후진), `steer` (+ 오른쪽 / − 왼쪽)
+- 0.1초(물리 0.02초 × 5스텝)마다 행동 결정
+
+**Reward**
+
+| 항목 | 값 |
+|---|---|
+| 주차 성공 | +2 × 정밀도(0.5~1.0), 종료 |
+| 충돌(벽·주차된 차) / 추락 | −1, 종료 |
+| 동물 충돌 | −2, 종료 (보상 설계에 따라 조건이 다름, 1.5절 참고) |
+| 시간 패널티 | 매 스텝 −1/MaxStep (끝까지 가면 합계 −1) |
+| 거리·정렬 shaping | Φ = −0.2·거리 + 0.5·w·(1 − 각도오차/90°), 매 스텝 ΔΦ |
+| 선 밟기 | 칸 안에서 선을 밟고 있으면 초당 −0.1 |
+
+**커리큘럼:** 난이도 0 → 0.25 → 0.5 → 0.75 → 1.0. 최근 200 에피소드 평균 보상이 1.5를 넘으면 다음 단계로 올라간다.
+
+| 난이도 | 시작 위치 | 성공 조건 (거리 / 각도 / 선 / 정지 속도) |
+|---|---|---|
+| 0 | 목표 칸 바로 앞, ±15° | 0.8 m / 30° / 30 cm 넘어도 허용 / 0.8 m/s |
+| 1.0 (최종) | 주차장 아무 곳, 아무 방향 | 0.35 m / 5° / 선 안쪽 / 0.3 m/s |
+
+자세한 정의는 [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) 참고.
+
+State 크기: 직각·평행 주차 6 + 34 = **40차원**, 동물 과제 6 + 150 = **156차원** (광선 25개 × (태그 1 + 2) × 2프레임).
+
+### 1.2 실험 설정과 평가 지표
+
+- 한 씬에 주차장 9개를 복제해 동시에 학습 (병렬 환경 9개), 20배속
+- **주 지표:** 주차 성공률. 최종 성능 = 학습 마지막 1M 스텝의 평균 (최고 난이도 구간)
+- **보조 지표:** 충돌률, 타임아웃률, 동물 충돌률, 에피소드 길이, 최고 난이도 도달 스텝(데이터 효율), 학습 시간
+- **신뢰도:** 같은 설정을 시드 1, 2, 3으로 반복하고 평균 ± 95% 신뢰구간 (t 분포, n = 3 → t = 4.303)
+- 실험 환경: AMD Ryzen 7 2700, 32 GB RAM, PyTorch CPU, Windows 10
+
+### 1.3 E1. 알고리즘 비교 (직각 주차, SB3, 시드 3개)
+
+모든 알고리즘에 같은 네트워크(256×256), 학습률 3e-4, γ 0.99, 같은 커리큘럼을 사용했다.
+
+| 알고리즘 | 스텝 | 성공률 | 충돌률 | 최고 난이도 도달 | 학습 시간 |
+|---|---|---|---|---|---|
+| **SAC** | 3M | **0.998 ± 0.000** | 0.001 ± 0.000 | 0.65M | 7.2 h |
+| **TD3** | 3M | **0.997 ± 0.002** | 0.002 ± 0.002 | **0.41M** | 4.7 h |
+| DDPG | 3M | 0.767 ± 0.447 | 0.080 ± 0.153 | 0.65M | 4.3 h |
+| PPO | 3M | 0.572 ± 0.093 | 0.223 ± 0.024 | 도달 못 함 | 0.6 h |
+| A2C | 3M | 0.307 ± 0.037 | 0.440 ± 0.048 | 도달 못 함 | 0.7 h |
+| PPO | 10M | 0.982 ± 0.012 | 0.005 ± 0.005 | 4.21M | 2.1 h |
+| A2C | 10M | 0.412 ± 0.064 | 0.309 ± 0.065 | 시드 1개만 (9.46M) | 2.1 h |
+
+- 같은 3M 스텝에서는 off-policy 알고리즘인 SAC·TD3가 가장 좋았다. TD3는 PPO보다 약 10배 적은 데이터로 최고 난이도에 도달했다.
+- DDPG는 세 시드 모두 성공률 0.99 이상까지 갔다가, 그중 두 시드가 학습 후반에 무너졌다. TD3의 개선 기법(쌍둥이 critic, 정책 업데이트 지연)이 이를 막았다.
+- PPO·A2C는 3M에서 최고 난이도에 도달하지 못해 10M으로 추가 실험했다. PPO는 0.982까지 올랐지만 A2C는 0.412에 그쳤다.
+- 학습 시간 기준으로는 PPO가 가장 빠르다. off-policy 알고리즘은 매 스텝 경사 업데이트를 2번씩 하기 때문이다.
+
+그래프: [fig_E1_algo_success.png](analysis/fig_E1_algo_success.png) · [fig_E1_long_ppo_a2c.png](analysis/fig_E1_long_ppo_a2c.png) · [fig_E1_long_success.png](analysis/fig_E1_long_success.png)
+
+### 1.4 E2. 과제 비교 (ML-Agents PPO 10M, 과제별 시드 1개)
+
+| 과제 | 성공률 | 충돌률 | 동물 충돌 | 최고 난이도 도달 |
+|---|---|---|---|---|
+| 직각 주차 | 0.979 | 0.009 | – | 1.96M |
+| 직각 + 후진 전용 + 동물 (대기형 보상) | 0.929 | 0.021 | 0.047 | 2.82M |
+| 평행 주차 | 0.879 | 0.115 | – | 3.64M |
+
+- 평행 주차가 가장 어려웠고, 실패 대부분이 충돌이었다. 앞뒤 차 사이 좁은 공간에 들어가야 하기 때문이다.
+- 동물 과제는 직각 주차 맵에 "후진 전용"과 "동물" 두 조건을 더한 것이라, 각 조건의 영향은 분리하지 못했다.
+
+그래프: [fig_E2_tasks.png](analysis/fig_E2_tasks.png)
+
+### 1.5 E3. 동물 대응 보상 설계 비교 (직각 + 후진 전용 + 동물, ML-Agents PPO, 시드 1개)
+
+| 설계 | 내용 |
+|---|---|
+| 회피형 | 동물과 닿으면 항상 −2, 종료. 정지해 있어도 시간 패널티 부과 |
+| 대기형 | 차가 0.15 m/s 이상으로 다가가 부딪친 경우에만 −2, 종료. 진행 방향 2.5 m 안에 동물이 있어 정지한 동안은 시간 패널티 면제 |
+
+| 설계 | 학습 스텝 | 성공률 | 타임아웃 | 동물 충돌 | 최고 난이도 도달 |
+|---|---|---|---|---|---|
+| 회피형 | 10M | 0.600 | 0.210 | 0.064 | 5.12M |
+| 회피형 + 이어서 학습 | 20M | 0.911 | 0.008 | 0.044 | (1.0 고정) |
+| **대기형** | **10M** | **0.929** | **0.003** | 0.047 | **2.82M** |
+
+- 대기형은 절반의 학습량으로 회피형(20M)보다 높은 성공률을 냈다. 개선은 주로 타임아웃 감소에서 나왔다.
+- 대기형에서는 쉬운 단계(L0)의 동물 움직임도 함께 바뀌어, 순수한 보상 효과만 비교한 것은 아니다.
+
+그래프: [fig_E3_reward.png](analysis/fig_E3_reward.png)
+
+전체 결과표: [analysis/results_table.md](analysis/results_table.md)
+
+---
+
+## 2. 실행 방법
+
+### 2.0 Unity 없이 확인하기
+
+Unity 에디터를 설치하지 않아도 아래 세 가지로 결과를 확인할 수 있다.
+
+| 방법 | 확인할 수 있는 것 | 필요한 것 |
+|---|---|---|
+| A. 결과표·그래프 다시 만들기 | 보고서의 모든 수치(평균 ± 95% 신뢰구간)와 그래프 | Python만 (OS 무관) |
+| B. 학습된 모델 시연 | 직각 주차에서 SB3 모델 5종이 실제로 주차하는 모습 | Python + 실행 파일 (Windows) |
+| C. 모델 파일 확인 | 저장된 모델의 입력·출력 크기, 학습 스텝 수 | Python |
+
+**A. 결과표·그래프 다시 만들기**
+
+저장소에 들어 있는 학습 기록(TensorBoard 로그)만 읽어서 표와 그래프를 다시 만든다. 학습을 다시 하지 않는다.
+
+```bash
+pip install -r requirements-analysis.txt          # numpy, matplotlib, tensorboard
+python rl/collect_results.py --exclude "lr1e|clip0"
+python rl/collect_results.py --exclude "lr1e|clip0" --groups perp_ppo_base,perp_a2c_base,perp_sac_base,perp_td3_base,perp_ddpg_base --name E1_algo
+python rl/report_figures.py
+```
+
+- 출력은 `analysis/` 에 덮어쓴다. 다시 만든 `analysis/results_table.md` 가 1장의 표와 같은지 비교하면 된다.
+- `--exclude "lr1e|clip0"` 는 아직 진행 중인 추가 실험을 빼는 옵션이다.
+
+**B. 학습된 모델 시연 (Windows)**
+
+1. 저장소 [Releases](https://github.com/Psohyun5803/ParkingRL/releases) 에서 `ParkingTraining9.zip` 을 받아 `Builds/ParkingTraining9/` 에 압축을 푼다.
+   - 직각 주차 9개 환경이 들어 있는 Unity 실행 파일이다 (`Builds/ParkingTraining9/ParkingTraining.exe`).
+2. Python 패키지를 설치한다: `pip install -r requirements.txt` (Python 3.10)
+3. 모델을 실행하면 창이 열리고 9대의 차가 동시에 주차한다. 끝낼 때는 터미널에서 Ctrl + C.
+
+```powershell
+python rl/train_sb3.py --play results_sb3/perp_td3_base_s1/final_model.zip --env Builds/ParkingTraining9/ParkingTraining.exe --time-scale 1
+```
+
+- 모델 경로의 `td3` 를 `sac`, `ddpg`, `ppo`, `a2c` 로 바꾸면 다른 알고리즘을 볼 수 있다. PPO·A2C 10M 모델은 `perp_ppo_long_s1`, `perp_a2c_long_s1`.
+- 터미널에 에피소드마다 결과(보상, 길이)가 출력된다.
+- 같은 실행 파일로 학습도 할 수 있다: `python rl/run_algo_compare.py --algos td3 --seeds 1 --steps 300000 --variant test` (짧게 30만 스텝).
+- 평행 주차·동물 과제 모델(.onnx)은 ML-Agents 형식이라 Unity 에디터가 있어야 실행할 수 있다 (2.6절).
+
+**C. 모델 파일 확인**
+
+```bash
+python -c "from stable_baselines3 import TD3; m = TD3.load('results_sb3/perp_td3_base_s1/final_model.zip', device='cpu'); print(m.observation_space.shape, m.action_space, m.num_timesteps)"
+# 출력 예: (40,) Box(-1.0, 1.0, (2,), float32) 3000006   ← 관측 40차원(벡터 6 + 레이 34), 행동 2차원, 3M 스텝 학습
+```
+
+### 2.1 준비
+
+- **Unity** 6000.6.7f1 (ML-Agents 4.0.0 패키지 포함, `Packages/com.unity.ml-agents`)
+- **Python** 3.10
+
+```powershell
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+이후 명령은 모두 프로젝트 폴더에서, venv를 켠 상태로 실행한다.
+
+### 2.2 학습 씬 만들기 (Unity 메뉴 `Parking`)
+
+| 메뉴 | 결과 |
+|---|---|
+| `Build Training Scene (1 env)` / `(9 envs, 병렬학습)` | `Assets/Scenes/ParkingTraining.unity` (직각 주차) |
+| `Build Parallel Parking Scene (1 env)` / `(9 envs, 병렬학습)` | `Assets/Scenes/ParallelParkingTraining.unity` |
+| `Build Reverse Parking + Animals Scene (1 env)` / `(9 envs, 병렬학습)` | `Assets/Scenes/ReverseParkingAnimals.unity` |
+| `Build Standalone Player (직각주차 9 envs, 알고리즘 비교용)` | `Builds/ParkingTraining9/ParkingTraining.exe` (SB3 실험용 실행 파일) |
+
+학습에는 9 envs, 영상·시연에는 1 env 씬을 쓴다.
+
+### 2.3 ML-Agents PPO 학습 (E2, E3)
+
+```powershell
+mlagents-learn config/car_parking.yaml --run-id parking_07
+# 터미널에 "Start training by pressing the Play button" 이 나오면 Unity 에서 ▶ Play
+```
+
+- 이어서 학습: `--resume`
+- 기존 모델에서 시작해 최고 난이도로 미세조정: `mlagents-learn config/car_parking_finetune.yaml --run-id <새 이름> --initialize-from <기존 run>`
+- 결과: `results/<run-id>/` (모델 `CarParking.onnx`, TensorBoard 기록)
+
+### 2.4 SB3 알고리즘 학습 (E1)
+
+실행 파일로 여러 실험을 동시에 자동 실행 (에디터 불필요):
+
+```powershell
+python rl/run_algo_compare.py                                        # PPO/A2C/SAC/TD3/DDPG x 시드 1,2,3, 3M 스텝
+python rl/run_algo_compare.py --algos ppo a2c --steps 10000000 --variant long   # 10M 추가 실험
+python rl/run_algo_compare.py --dry-run                              # 실행할 명령만 확인
+```
+
+- 이름 규칙: `perp_<algo>_<variant>_s<seed>` → `results_sb3/<이름>/`
+- 이미 끝난 실험은 건너뛰므로, 중간에 꺼도 다시 실행하면 이어서 진행한다.
+- `--parallel N`: 동시에 돌릴 개수 (기본 2) / `--extra "--set key=value"`: 하이퍼파라미터 변경
+
+실험 하나만 직접 돌릴 때 (`--env` 를 빼면 에디터에 연결, ▶ Play):
+
+```powershell
+python rl/train_sb3.py --algo td3 --run-id perp_td3_base_s1 --seed 1 --steps 3000000
+```
+
+### 2.5 결과 정리 (표·그래프)
+
+```powershell
+python rl/collect_results.py --groups perp_ppo_base,perp_a2c_base,perp_sac_base,perp_td3_base,perp_ddpg_base --name E1_algo
+```
+
+- 출력: `analysis/summary.csv` (실행별), `analysis/group_summary.csv` (그룹 평균·신뢰구간), `analysis/results_table.md`, `analysis/fig_<name>_<지표>.png`
+- 아직 학습이 끝나지 않은 SB3 실험은 자동으로 제외된다. `--exclude "<정규식>"` 으로 특정 실험을 뺄 수 있다.
+
+학습 곡선 실시간 확인:
+
+```powershell
+tensorboard --logdir results_sb3     # ML-Agents 결과는 --logdir results
+```
+
+### 2.6 학습된 모델 실행 (시연·영상)
+
+**SB3 모델 (.zip)** — Python이 모델을 돌려 에디터를 조종한다.
+
+```powershell
+python rl/train_sb3.py --play results_sb3/perp_td3_base_s1/final_model.zip --time-scale 1
+# 60초 안에 Unity 에서 ParkingTraining.unity 를 열고 ▶ Play
+```
+
+- 최고 난이도(1.0), 탐색 없이(deterministic) 실행된다. `--difficulty 0.5` 로 난이도 변경 가능.
+
+**ML-Agents 모델 (.onnx)** — Python 없이 Unity 안에서 실행한다.
+
+1. 씬을 열고 에이전트의 Behavior Parameters › Behavior Type 을 `Inference Only` 로 설정
+2. Model 에 `Assets/src/car_agent/Models/PPO/` 의 .onnx 를 넣고 ▶ Play
+
+| 모델 파일 | 실험 |
+|---|---|
+| `CarParking_ppo_backparking .onnx` | 직각 주차 (parking_06) |
+| `CarParking_ppo_parallel.onnx` | 평행 주차 (parallel_01) |
+| `CarParking_ppo_animal_avoid10M.onnx` | 동물 과제, 회피형 10M (reverse_animals_01) |
+| `CarParking_ppo_animal.onnx` | 동물 과제, 회피형 + 이어서 학습 (reverse_animals_02) |
+| `CarParking_ppo_animal_ver2.onnx` | 동물 과제, 대기형 10M (revani_ppo_wait_s1) |
+
+---
+
+## 3. 파일 구조
+
+```
+ParkingRL/
+├── Assets/
+│   ├── src/car_agent/                  # 직접 작성한 코드
+│   │   ├── CarAgent.cs                 #   에이전트: 관측, 보상, 성공/실패 판정, 커리큘럼 적용, 동물 대응
+│   │   ├── Move.cs                     #   차량 운동 모델 (throttle/steer → 속도, 조향)
+│   │   ├── Animal.cs                   #   돌아다니는 강아지·고양이
+│   │   ├── Editor/ParkingEnvBuilder.cs #   Unity 메뉴 "Parking": 학습 씬·실행 파일 자동 생성
+│   │   └── Models/PPO/*.onnx           #   학습된 ML-Agents 모델 (Unity 에서 바로 실행)
+│   ├── Scenes/
+│   │   ├── ParkingTraining.unity       #   직각 주차
+│   │   ├── ParallelParkingTraining.unity  # 평행 주차
+│   │   ├── ReverseParkingAnimals.unity #   직각 + 후진 전용 + 동물
+│   │   └── Build/ParkingTraining9_Player.unity  # SB3 실험용 실행 파일을 만드는 씬
+│   └── CartoonCarFree/, PolyOne/, DavidJalbert/  # 차량·동물·사람 3D 에셋
+├── Packages/com.unity.ml-agents/       # ML-Agents 4.0.0 (일부 수정)
+├── config/
+│   ├── car_parking.yaml                # ML-Agents PPO 하이퍼파라미터 + 커리큘럼
+│   └── car_parking_finetune.yaml       # 최고 난이도 고정 미세조정용
+├── rl/                                 # Python 코드
+│   ├── unity_vec_env.py                #   Unity 환경을 SB3 VecEnv 로 감싸는 래퍼 (9개 병렬, 커리큘럼 관리)
+│   ├── train_sb3.py                    #   SB3 알고리즘 학습 / --play 로 모델 실행
+│   ├── run_algo_compare.py             #   여러 알고리즘·시드 실험 자동 실행
+│   ├── collect_results.py              #   TensorBoard 기록 → 표, 신뢰구간, 그래프
+│   └── report_figures.py               #   보고서용 그래프 (E1 10M, E2, E3)
+├── results/                            # ML-Agents 학습 결과 (모델, 설정, TensorBoard 기록)
+├── results_sb3/                        # SB3 학습 결과 (final_model.zip, config.json, TensorBoard 기록)
+├── analysis/                           # 결과 정리 출력
+│   ├── results_table.md                #   최종 결과표 (평균 ± 95% 신뢰구간)
+│   ├── summary.csv, group_summary.csv  #   실행별 / 그룹별 수치
+│   ├── curves/*.csv                    #   실행별 학습 곡선 데이터
+│   └── fig_*.png                       #   그래프 (E1, E2, E3)
+├── experiments/registry.csv            # 실험 목록 (이름 규칙에 안 맞는 실행의 그룹·시드 정보)
+├── docs/EXPERIMENTS.md                 # 실험 환경, MDP, 지표, 하이퍼파라미터 상세
+├── requirements.txt                    # Python 패키지 버전 (학습·실행용, Windows)
+└── requirements-analysis.txt           # 결과표·그래프만 다시 만들 때 필요한 최소 패키지
+```
+
+- 체크포인트(`ckpt_*.zip`, `.pt`), 로그, Unity 자동 생성 폴더(`Library/`, `Temp/` 등), 빌드한 실행 파일(`Builds/`)은 저장소에 포함하지 않는다.
+- `results_sb3/` 의 모델은 SB3 형식(.zip)이라 Unity 에 직접 넣을 수 없다. 2.6절의 `--play` 로 실행한다.

@@ -1,0 +1,7 @@
+# Minimal packages to rebuild result tables and figures WITHOUT Unity (Windows/macOS/Linux)
+#   pip install -r requirements-analysis.txt
+#   python rl/collect_results.py --exclude "lr1e|clip0"
+#   python rl/report_figures.py
+numpy
+matplotlib
+tensorboard
