@@ -153,6 +153,39 @@ State 크기: 직각·평행 주차 6 + 34 = **40차원**, 동물 과제 6 + 150
 
 전체 결과표: [analysis/results_table.md](analysis/results_table.md)
 
+### 1.6 학습된 모델 다운로드
+
+모든 실험의 최종 모델(신경망 가중치)이 저장소에 들어 있다. 신경망 구조는 모두 같다: MLP 은닉층 256 × 256, 입력은 State(40 / 156차원), 출력은 Action 2차원.
+
+- **한 번에 받기:** [저장소 ZIP 다운로드](https://github.com/Psohyun5803/ParkingRL/archive/refs/heads/experiments-e1-e3.zip) 또는 `git clone`
+- **개별 파일:** 아래 링크를 연 뒤 GitHub 화면 오른쪽 위의 다운로드 버튼(↓)을 누른다.
+
+**E1. SB3 모델 (.zip, 직각 주차, 21개)**
+- 경로: `results_sb3/perp_<알고리즘>_<설정>_s<시드>/final_model.zip`
+- 불러오기: `TD3.load(경로)` 형태로 Python에서 바로 불러올 수 있다 (2.0절 C, 2.6절).
+
+| 알고리즘 | 3M 스텝 (시드 1 / 2 / 3) | 10M 스텝 (시드 1 / 2 / 3) |
+|---|---|---|
+| SAC | [s1](results_sb3/perp_sac_base_s1/final_model.zip) · [s2](results_sb3/perp_sac_base_s2/final_model.zip) · [s3](results_sb3/perp_sac_base_s3/final_model.zip) | – |
+| TD3 | [s1](results_sb3/perp_td3_base_s1/final_model.zip) · [s2](results_sb3/perp_td3_base_s2/final_model.zip) · [s3](results_sb3/perp_td3_base_s3/final_model.zip) | – |
+| DDPG | [s1](results_sb3/perp_ddpg_base_s1/final_model.zip) · [s2](results_sb3/perp_ddpg_base_s2/final_model.zip) · [s3](results_sb3/perp_ddpg_base_s3/final_model.zip) | – |
+| PPO | [s1](results_sb3/perp_ppo_base_s1/final_model.zip) · [s2](results_sb3/perp_ppo_base_s2/final_model.zip) · [s3](results_sb3/perp_ppo_base_s3/final_model.zip) | [s1](results_sb3/perp_ppo_long_s1/final_model.zip) · [s2](results_sb3/perp_ppo_long_s2/final_model.zip) · [s3](results_sb3/perp_ppo_long_s3/final_model.zip) |
+| A2C | [s1](results_sb3/perp_a2c_base_s1/final_model.zip) · [s2](results_sb3/perp_a2c_base_s2/final_model.zip) · [s3](results_sb3/perp_a2c_base_s3/final_model.zip) | [s1](results_sb3/perp_a2c_long_s1/final_model.zip) · [s2](results_sb3/perp_a2c_long_s2/final_model.zip) · [s3](results_sb3/perp_a2c_long_s3/final_model.zip) |
+
+**E2·E3. ML-Agents PPO 모델 (.onnx, 5개)**
+- ONNX 표준 형식이라 `onnxruntime` 등으로 열어 구조와 가중치를 확인할 수 있다.
+  - 예: `pip install onnxruntime` 후 `python -c "import onnxruntime as o; print([(i.name, i.shape) for i in o.InferenceSession('Assets/src/car_agent/Models/PPO/CarParking_ppo_parallel.onnx').get_inputs()])"`
+  - 출력: `[('obs_0', ['batch', 34]), ('obs_1', ['batch', 6])]`. 레이 34차원과 벡터 6차원이다. 동물 과제 모델은 레이가 150차원이다.
+- 시연은 Unity에서 한다 (2.6절).
+
+| 모델 | 실험 | 성공률 |
+|---|---|---|
+| [CarParking_ppo_backparking .onnx](<Assets/src/car_agent/Models/PPO/CarParking_ppo_backparking .onnx>) | E2 직각 주차 (parking_06) | 0.979 |
+| [CarParking_ppo_parallel.onnx](Assets/src/car_agent/Models/PPO/CarParking_ppo_parallel.onnx) | E2 평행 주차 (parallel_01) | 0.879 |
+| [CarParking_ppo_animal_ver2.onnx](Assets/src/car_agent/Models/PPO/CarParking_ppo_animal_ver2.onnx) | E2·E3 동물 과제, 대기형 10M (revani_ppo_wait_s1) | 0.929 |
+| [CarParking_ppo_animal_avoid10M.onnx](Assets/src/car_agent/Models/PPO/CarParking_ppo_animal_avoid10M.onnx) | E3 회피형 10M (reverse_animals_01) | 0.600 |
+| [CarParking_ppo_animal.onnx](Assets/src/car_agent/Models/PPO/CarParking_ppo_animal.onnx) | E3 회피형 + 이어서 학습 20M (reverse_animals_02) | 0.911 |
+
 ---
 
 ## 2. 실행 방법
@@ -200,9 +233,12 @@ python rl/train_sb3.py --play results_sb3/perp_td3_base_s1/final_model.zip --env
 **C. 모델 파일 확인**
 
 ```bash
+pip install stable-baselines3   # 버전 고정 없이 설치 (2.4.1은 numpy<2를 요구해서 Python 3.13 이상에서는 설치 실패)
 python -c "from stable_baselines3 import TD3; m = TD3.load('results_sb3/perp_td3_base_s1/final_model.zip', device='cpu'); print(m.observation_space.shape, m.action_space, m.num_timesteps)"
 # 출력 예: (40,) Box(-1.0, 1.0, (2,), float32) 3000006   ← 관측 40차원(벡터 6 + 레이 34), 행동 2차원, 3M 스텝 학습
 ```
+
+최신 SB3에서는 `Could not deserialize object lr_schedule` 경고가 뜬다. 학습률 스케줄 객체만 못 읽는 것이고 정책 가중치는 정상으로 불러오므로 무시해도 된다.
 
 ### 2.1 준비
 
