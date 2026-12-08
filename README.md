@@ -8,7 +8,8 @@ Unity(ML-Agents)로 만든 주차장 시뮬레이터에서 차량 에이전트�
 |---|---|---|
 | 칸 7개, 앞·뒤 어느 방향으로 넣어도 성공 | 칸 5개, 연석을 따라 앞뒤 차 사이에 주차 | 직각 주차 맵 + 후진 주차만 인정 + 돌아다니는 강아지·고양이 |
 
-**발표자료:** [ParkingRL_presentation.pptx](https://github.com/Psohyun5803/ParkingRL/releases/download/v1.0/ParkingRL_presentation.pptx) (89 MB, 시연 영상 포함 · [Release v1.0](https://github.com/Psohyun5803/ParkingRL/releases/tag/v1.0)에 첨부)
+**보고서(pptx):** [ParkingRL_presentation.pptx](https://github.com/Psohyun5803/ParkingRL/releases/download/v1.0/ParkingRL_presentation.pptx) (89 MB, 시연 영상 포함 · [Release v1.0](https://github.com/Psohyun5803/ParkingRL/releases/tag/v1.0)에 첨부)
+google drive link : https://drive.google.com/drive/folders/10MmZ2KgkyJuYZgEOkvMVOqjnLwa4-rPV?usp=sharing
 
 ---
 
